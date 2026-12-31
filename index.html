@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Life Ledger" />
+  <title>Life Ledger — Personal Command Center</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+            serif: ['"Lora"', 'serif'],
+          },
+          colors: {
+            coastal: {
+              bg: '#F0F9FF',
+              card: '#FFFFFF',
+              border: '#BAE1F5',
+              navy: '#0B5394',
+              navyDark: '#083D6E',
+              sky: '#E3F4FD',
+              ocean: '#06B6D4',
+              coral: '#F43F5E',
+              sand: '#FCD34D',
+              lived: '#14B8A6',
+              text: '#1E293B',
+              muted: '#64748B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at 0% 0%, #E6F0FA 0%, #F0F9FF 45%, #F8FAFC 100%);
+      color: #1E293B;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bento-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid #BAE1F5;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px -10px rgba(15, 76, 129, 0.08);
+      transition: all 0.2s ease;
+    }
+    .bento-card:hover {
+      border-color: #CBD5E1;
+      box-shadow: 0 10px 28px -12px rgba(15, 76, 129, 0.14);
+    }
+    .hero-banner {
+      background: linear-gradient(135deg, #0B5394 0%, #1D6FA5 55%, #06B6D4 100%);
+    }
+    .vision-board-cream {
+      background-color: #FAF7F2;
+      background-image: radial-gradient(#D6CFC2 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .vision-board-cork {
+      background-color: #D9B382;
+      background-image: radial-gradient(rgba(120, 72, 24, 0.18) 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+    .vision-board-coastal {
+      background: linear-gradient(135deg, #DCEBFA 0%, #EFF6FF 50%, #D1E7F5 100%);
+    }
+    .board-item {
+      position: absolute;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: box-shadow 0.15s ease;
+    }
+    .board-item:active {
+      cursor: grabbing;
+      z-index: 50 !important;
+      box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.25);
+    }
+    .board-item .delete-btn {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .board-item:hover .delete-btn {
+      opacity: 1;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    @media (max-width: 767px) {
+      body { display:flex; flex-direction:column; height:auto; overflow:auto; padding-bottom:76px; }
+      aside { display:contents !important; }
+      aside > div:first-child > div:first-child { display:none; }
+      #sidebar-nav { position:fixed; left:0; right:0; bottom:0; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); display:flex; background:#fff; border-top:1px solid #BAE1F5; z-index:40; }
+      #sidebar-nav > * { margin:0 !important; }
+      #sidebar-nav .nav-btn { flex:1; flex-direction:column; gap:2px; padding:6px 2px; font-size:10px; text-align:center; }
+      aside > div:last-child { order:2; margin:0 16px 16px; }
+      main { overflow:visible; padding:16px; width:100%; }
+    }
+    body { background:linear-gradient(120deg,#D6F0FF,#E8F4FF,#D5F6F4,#E6EBFF); background-size:300% 300%; animation:sky 18s ease infinite; }
+    @keyframes sky { 50% { background-position:100% 100%; } }
+    .hero-banner { background:linear-gradient(120deg,#0B5394,#0284C7,#22C1D6,#2563EB); background-size:300% 300%; animation:sky 9s ease infinite; position:relative; overflow:hidden; }
+    .hero-banner::after { content:'🌸 🐚 🫧 🐠 🌼'; position:absolute; top:8px; right:24px; font-size:26px; opacity:.8; animation:bob 3s ease-in-out infinite; }
+    @keyframes bob { 50% { transform:translateY(10px) rotate(4deg); } }
+    .bento-card { border-radius:26px; }
+    .bento-card:hover { transform:translateY(-3px); box-shadow:0 18px 34px -16px rgba(2,132,199,.45); }
+    #tab-home .grid > .bento-card:nth-child(1) { background:linear-gradient(140deg,#fff,#DDF1FF); }
+    #tab-home .grid > .bento-card:nth-child(2) { background:linear-gradient(140deg,#fff,#E0F7FA); }
+    #tab-home .grid > .bento-card:nth-child(3) { background:linear-gradient(140deg,#fff,#E5ECFF); }
+    #tab-home .grid > .bento-card:nth-child(4) { background:linear-gradient(140deg,#fff,#D9F5F0); }
+    .tab-panel:not(.hidden) { animation:pop .4s ease; }
+    @keyframes pop { from { opacity:0; transform:translateY(12px) scale(.99); } }
+    .cell { height:34px; border-radius:12px; font-size:11px; background:#fff; border:1px solid #BAE1F5; transition:transform .15s; }
+    .cell:hover { transform:scale(1.18); }
+    .cell.on { background:linear-gradient(135deg,#0EA5E9,#06B6D4); color:#fff; border-color:transparent; }
+    .cell.hint { outline:3px solid #F59E0B; }
+    .spark { position:fixed; pointer-events:none; z-index:99; font-size:20px; animation:fly .9s ease-out forwards; }
+    @keyframes fly { to { transform:translate(var(--x),var(--y)) rotate(200deg); opacity:0; } }
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+    aside { background:linear-gradient(#fff,#DDF2FF) !important; }
+    .hero-banner::before { content:''; position:absolute; left:0; right:0; bottom:0; height:22px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22'%3E%3Cpath d='M0 11q20-14 40 0t40 0v11H0z' fill='%23fff' opacity='.35'/%3E%3C/svg%3E"); animation:wave 6s linear infinite; }
+    @keyframes wave { to { background-position:80px 0; } }
+    .bento-card { position:relative; border:2px solid #BAE1F5; }
+    #tab-home .bento-card::after { content:'🌸'; position:absolute; top:-10px; left:-8px; font-size:22px; animation:bob 4s ease-in-out infinite; }
+    .float { position:fixed; bottom:-40px; z-index:60; pointer-events:none; opacity:.35; animation:rise linear infinite; }
+    @keyframes rise { to { transform:translateY(-110vh) rotate(360deg); } }
+    @media (prefers-reduced-motion:reduce) { .float { display:none; } }
+    .stamp { width:128px; height:128px; border:4px double currentColor; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.15; transform:rotate(var(--r)); animation:stampin .5s ease-out; }
+    @keyframes stampin { from { transform:scale(1.8) rotate(0); opacity:0; } }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex text-sm">
+
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-white/95 border-r border-coastal-border flex flex-col justify-between shrink-0 z-30">
+    <div>
+      <div class="px-6 py-6 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-coastal-navy text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-serif font-semibold text-base text-coastal-navy leading-tight">Life Ledger</h1>
+          <p class="text-[11px] text-coastal-muted">Cloud Sync • 2026–2030</p>
+        </div>
+      </div>
+
+      <nav class="px-3 space-y-1 mt-1" id="sidebar-nav">
+        <button data-tab="home" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium bg-coastal-sky text-coastal-navy">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Tổng quan (Home)</span>
+        </button>
+        <button data-tab="vision" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>Vision Board 2027</span>
+        </button>
+        <button data-tab="travel" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
+          <i data-lucide="globe-2" class="w-4 h-4"></i><span>Hành trình & Hộ chiếu</span>
+        </button>
+        <button data-tab="habit" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
+          <i data-lucide="heart" class="w-4 h-4"></i><span>Habit tracker</span>
+        </button>
+        <button data-tab="money" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
+          <i data-lucide="wallet" class="w-4 h-4"></i><span>Tài chính (Money)</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-coastal-border space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-1.5 text-[11px] text-coastal-muted">
+          <i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+          <span id="sync-status">Đang kết nối Sheet...</span>
+        </div>
+        <button onclick="loadFromSheet(true)" title="Tải lại từ Google Sheets" class="text-[11px] text-coastal-navy hover:underline font-medium">Đồng bộ</button>
+      </div>
+      <div class="flex gap-1.5">
+        <button onclick="exportData()" class="flex-1 text-xs py-1.5 px-2.5 rounded-lg border border-coastal-border hover:bg-slate-50 font-medium flex items-center justify-center gap-1">
+          <i data-lucide="download" class="w-3 h-3"></i> Sao lưu
+        </button>
+        <label class="flex-1 text-xs py-1.5 px-2.5 rounded-lg border border-coastal-border hover:bg-slate-50 font-medium flex items-center justify-center gap-1 cursor-pointer">
+          <i data-lucide="upload" class="w-3 h-3"></i> Khôi phục
+          <input type="file" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+      </div>
+      <button onclick="clearAllSampleData()" class="w-full text-[11px] py-1.5 px-2.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium flex items-center justify-center gap-1">
+        <i data-lucide="trash-2" class="w-3 h-3"></i> Xoá sạch dữ liệu mẫu
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 overflow-y-auto px-6 md:px-8 py-7 relative">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="tab-panel max-w-6xl mx-auto space-y-6">
+      <div class="hero-banner rounded-3xl p-7 text-white shadow-lg flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-sky-100 mb-1" id="today-date"></p>
+          <h2 class="font-serif text-3xl font-semibold">Chào mừng trở lại, Hải Linh</h2>
+          <p class="text-sm text-sky-100 mt-1">Một không gian riêng cho mọi hành trình, tài chính và tầm nhìn của bạn.</p>
+        </div>
+        <div class="flex gap-3">
+          <div class="bg-white/15 backdrop-blur px-4 py-2.5 rounded-2xl border border-white/20">
+            <p class="text-[11px] text-sky-100">Tiết kiệm ngân hàng</p>
+            <p class="font-serif font-semibold text-lg" id="hero-savings">0 đ</p>
+          </div>
+          <div class="bg-white/15 backdrop-blur px-4 py-2.5 rounded-2xl border border-white/20">
+            <p class="text-[11px] text-sky-100">Quốc gia đã đi / sống</p>
+            <p class="font-serif font-semibold text-lg" id="hero-countries">2</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bento-card p-6 cursor-pointer" onclick="switchTab('money'); switchMoneySub('savings')">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-coastal-muted">Sổ tiết kiệm & Challenge 365</span>
+            <span class="p-2 rounded-xl bg-coastal-sky text-coastal-navy"><i data-lucide="piggy-bank" class="w-4 h-4"></i></span>
+          </div>
+          <div class="font-serif text-3xl font-semibold text-coastal-navy" id="home-total-savings">0 đ</div>
+          <p class="text-xs text-emerald-600 font-medium mt-1">Lãi dự kiến cuối kỳ: <span id="home-total-interest">0 đ</span></p>
+          <p class="text-xs text-coastal-muted mt-3 pt-3 border-t border-coastal-border flex justify-between">
+            <span><span id="home-deposit-count">0</span> sổ + 2 bảng Challenge 365</span>
+            <span class="text-coastal-navy font-medium">Mở Tiết kiệm →</span>
+          </p>
+        </div>
+
+        <div class="bento-card p-6 cursor-pointer" onclick="switchTab('travel')">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-coastal-muted">Hành trình sắp tới</span>
+            <span class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="plane-takeoff" class="w-4 h-4"></i></span>
+          </div>
+          <div class="font-serif text-2xl font-semibold text-coastal-text" id="home-trip-name">Chưa có chuyến đi</div>
+          <p class="text-xs text-coastal-muted mt-1"><span id="home-trip-budget"></span></p>
+          <p class="text-xs text-coastal-muted mt-5 pt-3 border-t border-coastal-border flex justify-between">
+            <span>Bản đồ Been & Hộ chiếu số</span>
+            <span class="text-coastal-navy font-medium">Mở Bản đồ →</span>
+          </p>
+        </div>
+
+        <div class="bento-card p-6 cursor-pointer" onclick="switchTab('money'); switchMoneySub('expense')">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-coastal-muted">Money Monitor tháng hiện tại</span>
+            <span class="p-2 rounded-xl bg-rose-50 text-coastal-coral"><i data-lucide="activity" class="w-4 h-4"></i></span>
+          </div>
+          <div id="home-monitor-preview" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bento-card p-6 cursor-pointer" onclick="switchTab('vision')">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-coastal-muted">Vision Board 2027</span>
+            <span class="p-2 rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
+          </div>
+          <div class="space-y-2" id="home-vision-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: VISION BOARD (CANVAS KÉO THẢ + NÚT XOÁ) ==================== -->
+    <section id="tab-vision" class="tab-panel max-w-6xl mx-auto space-y-4 hidden">
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-medium text-coastal-navy uppercase tracking-widest">Interactive Canvas Board</p>
+          <h2 class="font-serif text-3xl font-semibold text-coastal-text">Vision Board 2027</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openBoardModal('image')" class="px-3.5 py-1.5 rounded-xl bg-coastal-navy text-white text-xs font-medium">+ Dán ảnh</button>
+          <button onclick="openBoardModal('note')" class="px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-200 text-xs font-medium">+ Dán note</button>
+        </div>
+      </header>
+
+      <div id="vision-board-canvas" class="relative w-full h-[560px] rounded-3xl border border-coastal-border shadow-inner overflow-hidden vision-board-cream">
+        <!-- Items rendered by JS -->
+      </div>
+      <p class="text-xs text-coastal-muted">Kéo thả tự do các ảnh/ghi chú trên bảng (tự lưu tọa độ lên Google Sheets). Rê chuột vào thẻ để bấm nút <strong>✕ Xoá</strong>, hoặc bấm đúp để đánh dấu hoàn thành.</p>
+    </section>
+
+    <!-- ==================== TAB 3: TRAVEL & PASSPORT (HOMETOWN / LIVED / VISITED / WANT) ==================== -->
+    <section id="tab-travel" class="tab-panel max-w-6xl mx-auto space-y-6 hidden">
+      <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-medium text-coastal-navy uppercase tracking-widest">Been Style Map & Passport</p>
+          <h2 class="font-serif text-3xl font-semibold text-coastal-text">Hành trình & Hộ chiếu Số</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs bg-white px-4 py-2 rounded-xl border border-coastal-border">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-coastal-coral inline-block"></span> Hometown</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-300 inline-block"></span> Du học / Sống dài hạn</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-300 inline-block"></span> Đã đi</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-coastal-sand inline-block"></span> Muốn đi</span>
+        </div>
+      </header>
+
+      <div class="bento-card p-4 overflow-hidden">
+        <div id="been-map-container" class="w-full h-[480px] bg-coastal-sky/50 rounded-xl relative flex items-center justify-center overflow-hidden">
+          <svg id="been-map-svg" class="w-full h-full"></svg>
+          <div id="map-tooltip" class="absolute pointer-events-none hidden bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg shadow-lg z-10"></div>
+        </div>
+        <p class="text-[11px] text-coastal-muted mt-2">Cuộn để phóng to, kéo để di chuyển, bấm vào nước để phóng tới. Màu đậm là thành phố đã thêm. Dữ liệu thành phố © OpenStreetMap.</p>
+      </div>
+
+      <!-- Form Thêm quốc gia / thành phố / nơi muốn đi / nơi ở dài hạn -->
+      <div class="bento-card p-5">
+        <h3 class="font-semibold text-coastal-text mb-3 text-xs uppercase tracking-wider">+ Thêm Quốc gia/Thành phố</h3>
+        <form onsubmit="addPassportEntry(event)" class="space-y-2">
+          <div class="flex flex-wrap gap-2 items-center text-xs">
+            <input id="pp-trip" placeholder="Tên chuyến (không bắt buộc)" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/>
+            <label>Ngày đi <input type="date" id="pp-date" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/></label>
+            <label>Ngày về <input type="date" id="pp-end" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/></label>
+            <select id="pp-status" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"><option value="visited">Đã đi</option><option value="lived">Du học / Sống dài hạn</option><option value="want">Muốn đi</option><option value="hometown">Hometown</option></select>
+          </div>
+          <div id="pp-stops" class="space-y-2"></div>
+          <button type="button" onclick="addStop()" class="text-xs font-semibold text-coastal-navy">+ Thêm điểm đến</button>
+          <button class="block px-5 py-2 rounded-lg bg-coastal-navy text-white text-xs font-medium">Lưu chuyến đi</button>
+        </form>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-serif text-xl font-semibold text-coastal-text">Con dấu Hộ chiếu & Nơi muốn đi</h3>
+        <datalist id="country-list"></datalist><datalist id="city-list"></datalist>
+        <div class="rounded-3xl p-3" style="background:#083D6E"><p class="text-center font-serif text-amber-200 py-1">✦ PASSPORT · HỘ CHIẾU ✦</p><div id="stamp-book" class="rounded-2xl p-4 flex flex-wrap gap-4 justify-center min-h-[160px]" style="background:#FFF9EC"></div></div>
+        <div id="passport-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <section id="tab-habit" class="tab-panel max-w-6xl mx-auto space-y-4 hidden">
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-serif text-3xl font-semibold text-coastal-navy">Habit tracker 🌷</h2>
+        <form onsubmit="addHabit(event)" class="flex gap-2">
+          <input id="habit-name" required placeholder="Thói quen mới (vd: 📚 Đọc sách)" class="px-3 py-2 rounded-xl border border-coastal-border text-xs w-56" />
+          <button class="px-4 rounded-xl bg-coastal-navy text-white text-xs font-medium">Thêm</button>
+        </form>
+      </header>
+      <div class="bento-card p-4 flex flex-wrap items-center gap-4"><span id="garden-icon" class="text-5xl"></span><b id="habit-stats"></b>
+        <input type="month" id="habit-month" onchange="renderHabits()" class="ml-auto border border-coastal-border rounded-xl px-3 py-2 text-sm" />
+        <span class="w-full text-xs">🥀 chưa làm • bấm để đổi thành 🌸</span></div>
+      <div class="bento-card p-3 overflow-x-auto"><table id="habit-table" class="text-sm"></table></div>
+      <div class="bento-card p-4 space-y-3">
+        <div class="flex flex-wrap justify-between gap-2"><b>🌈 Tâm trạng & thời tiết</b><input type="date" id="mood-date" onchange="renderMood()" class="border border-coastal-border rounded-lg px-2 py-1 text-xs" /></div>
+        <div id="mood-picks" class="space-y-2"></div>
+        <div id="mood-cal" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+        <p id="mood-sum" class="text-xs"></p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MONEY ==================== -->
+    <section id="tab-money" class="tab-panel max-w-6xl mx-auto space-y-6 hidden">
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-medium text-coastal-navy uppercase tracking-widest">Financial Command Center</p>
+          <h2 class="font-serif text-3xl font-semibold text-coastal-text">Quản lý Tài chính</h2>
+        </div>
+
+        <div class="flex bg-white p-1 rounded-xl border border-coastal-border gap-1">
+          <button onclick="switchMoneySub('expense')" data-sub="expense" class="money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium bg-coastal-navy text-white">Chi tiêu</button>
+          <button onclick="switchMoneySub('savings')" data-sub="savings" class="money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium text-coastal-muted hover:text-coastal-text">Tiết kiệm</button>
+          <button onclick="switchMoneySub('c365')" data-sub="c365" class="money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium text-coastal-muted hover:text-coastal-text">Challenge 365</button>
+          <button onclick="switchMoneySub('invest')" data-sub="invest" class="money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium text-coastal-muted hover:text-coastal-text">Đầu tư (FIRE)</button>
+        </div>
+      </header>
+
+      <!-- ---- SUB-TAB 4.1: CHI TIÊU ---- -->
+      <div id="money-expense" class="money-panel space-y-5">
+        <div class="bento-card p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg border border-coastal-border hover:bg-slate-50">◀</button>
+            <span class="font-serif font-semibold text-base text-coastal-navy px-2" id="current-month-label">Tháng 12/2026</span>
+            <button onclick="changeMonth(1)" class="p-1.5 rounded-lg border border-coastal-border hover:bg-slate-50">▶</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            
+            <button onclick="switchExpenseView('list')" data-eview="list" class="eview-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-coastal-sky text-coastal-navy">Sổ giao dịch</button>
+            <button onclick="switchExpenseView('report')" data-eview="report" class="eview-btn px-3 py-1.5 rounded-lg text-xs font-medium text-coastal-muted border border-coastal-border">Báo cáo tháng</button>
+          </div>
+        </div>
+
+        <!-- Money Monitor -->
+        <div class="bento-card p-6">
+          <h3 class="font-semibold text-coastal-text mb-4 text-xs uppercase tracking-wider">Money Monitor (Hạn mức tự reset ngày 01 hàng tháng)</h3>
+          <div id="money-monitor-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4"></div>
+        </div>
+
+        <!-- Form Ghi nhanh -->
+        <div class="bento-card p-5">
+          <h3 class="font-semibold text-coastal-text mb-3 text-xs uppercase tracking-wider">Ghi nhanh giao dịch mới</h3>
+          <form onsubmit="addTransaction(event)" class="grid grid-cols-2 md:grid-cols-7 gap-2.5">
+            <input type="date" id="tx-date" required class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy" />
+            <select id="tx-type" onchange="updateSubcatDropdown()" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy">
+              <option value="income">Thu nhập</option>
+              <option value="fixed">Chi bắt buộc</option>
+              <option value="free" selected>Chi tự do</option>
+              <option value="saving">Tiết kiệm</option>
+            </select>
+            <select id="tx-category" onchange="updateSubcatDropdown()" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy"></select>
+            <select id="tx-subcat" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy"></select>
+            <input type="text" id="tx-note" placeholder="Ghi chú..." class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy" />
+            <input type="number" id="tx-amount" placeholder="Số tiền (đ)" required class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy" />
+            <button type="submit" class="bg-coastal-navy text-white rounded-lg text-xs font-medium hover:bg-coastal-navyDark">Thêm</button>
+          </form>
+        </div>
+
+        <div class="bento-card p-4"><b>🔁 Gói cố định hàng tháng</b>
+          <form onsubmit="addSub(event)" class="flex flex-wrap gap-2 my-2"><input id="sub-name" required placeholder="Tên gói" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="sub-amount" type="number" required placeholder="Số tiền" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="sub-day" type="number" min="1" max="31" required placeholder="Ngày trừ" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><button class="px-3 rounded-lg bg-coastal-navy text-white text-xs">Thêm</button></form>
+          <div id="sub-list" class="text-xs space-y-1"></div></div>
+        <div id="tx-cal" class="bento-card p-4"></div>
+        <!-- List View -->
+        <div id="eview-list" class="bento-card overflow-hidden">
+          <div class="px-6 py-3.5 border-b border-coastal-border flex justify-between items-center">
+            <h3 class="font-semibold text-coastal-text">Sổ giao dịch tháng đang chọn</h3>
+            <span class="text-xs text-coastal-muted" id="tx-count">0 dòng</span>
+          </div>
+          <div class="overflow-x-auto max-h-[340px]">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-coastal-muted sticky top-0">
+                <tr>
+                  <th class="px-4 py-3">Ngày</th>
+                  <th class="px-4 py-3">Nhóm</th>
+                  <th class="px-4 py-3">Danh mục</th>
+                  <th class="px-4 py-3">Danh mục phụ</th>
+                  <th class="px-4 py-3">Ghi chú</th>
+                  <th class="px-4 py-3 text-right">Số tiền</th>
+                  <th class="px-4 py-3 text-right">Xoá</th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body" class="divide-y divide-coastal-border"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Report View -->
+        <div id="eview-report" class="hidden space-y-4">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="report-kpi-cards"></div>
+          <div id="report-charts" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- ---- SUB-TAB 4.2: TIẾT KIỆM & CHALLENGE 365 ---- -->
+      <div id="money-savings" class="money-panel space-y-6 hidden">
+        <div class="bento-card p-4"><b>🐷 Để dành / Đầu tư tháng này</b>
+          <form onsubmit="addPot(event)" class="flex flex-wrap gap-2 my-2"><input id="pot-date" type="date" required class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><select id="pot-kind" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"><option>Tiết kiệm</option><option>Đầu tư</option></select><input id="pot-amount" type="number" required placeholder="Số tiền" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><button class="px-3 rounded-lg bg-coastal-navy text-white text-xs">Ghi</button></form>
+          <table class="w-full text-xs text-right" id="pot-table"></table></div>
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-xl font-semibold text-coastal-text">Mục tiêu tiết kiệm dài hạn (Chỉnh sửa trực tiếp)</h3>
+          <button onclick="addSavingsGoal()" class="px-3.5 py-1.5 rounded-xl bg-coastal-navy text-white text-xs font-medium">+ Thêm mục tiêu</button>
+        </div>
+
+        <!-- Progress Graph Cards -->
+        <div id="savings-goals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Bảng Sổ tiết kiệm ngân hàng -->
+        <div class="bento-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-coastal-border flex items-center justify-between">
+            <h3 class="font-semibold text-coastal-text">Các sổ tiết kiệm ngân hàng</h3>
+            <button onclick="openDepositModal()" class="text-xs bg-coastal-sky text-coastal-navy font-medium px-3 py-1.5 rounded-lg hover:bg-blue-100">+ Thêm sổ mới</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-coastal-muted">
+                <tr>
+                  <th class="px-5 py-3">Tên sổ</th>
+                  <th class="px-5 py-3">Ngân hàng</th>
+                  <th class="px-5 py-3 text-right">Số tiền gốc</th>
+                  <th class="px-5 py-3 text-center">Kỳ hạn</th>
+                  <th class="px-5 py-3 text-center">Lãi suất/năm</th>
+                  <th class="px-5 py-3 text-right">Lãi cuối kỳ</th>
+                  <th class="px-5 py-3 text-center">Đáo hạn</th>
+                  <th class="px-5 py-3 text-right">Xoá</th>
+                </tr>
+              </thead>
+              <tbody id="deposits-body" class="divide-y divide-coastal-border"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="money-c365" class="money-panel hidden"><div id="challenge-365-grid" class="space-y-5"></div></div>
+
+      <!-- ---- SUB-TAB 4.3: ĐẦU TƯ (FIRE) ---- -->
+      <div id="money-invest" class="money-panel space-y-6 hidden">
+        <div class="bento-card p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <h3 class="font-semibold text-coastal-text">Máy tính Tự do Tài chính (FIRE)</h3>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 text-coastal-muted">Lương/tháng:
+                <input type="number" id="fire-salary" value="10545000" oninput="calcFIRE()" class="w-28 px-2.5 py-1 rounded-lg border border-coastal-border text-coastal-text font-medium" />
+              </label>
+              <label class="flex items-center gap-1.5 text-coastal-muted">Chi phí/tháng:
+                <input type="number" id="fire-expense" value="5000000" oninput="calcFIRE()" class="w-28 px-2.5 py-1 rounded-lg border border-coastal-border text-coastal-text font-medium" />
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="p-4 rounded-xl bg-coastal-sky/70">
+              <p class="text-[11px] text-coastal-muted">Tự do tài chính (×300)</p>
+              <p class="font-serif text-lg font-semibold text-coastal-navy mt-1" id="fire-target">0 đ</p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50">
+              <p class="text-[11px] text-coastal-muted">Đầu tư tối thiểu (×0.2)</p>
+              <p class="font-serif text-lg font-semibold text-emerald-700 mt-1" id="fire-min-invest">0 đ</p>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50">
+              <p class="text-[11px] text-coastal-muted">Quỹ khẩn cấp (Chi×3)</p>
+              <p class="font-serif text-lg font-semibold text-amber-700 mt-1" id="fire-emergency">0 đ</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50">
+              <p class="text-[11px] text-coastal-muted">Tối đa chi thiết yếu (×0.5)</p>
+              <p class="font-serif text-lg font-semibold text-coastal-text mt-1" id="fire-essential">0 đ</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-coastal-border flex justify-between items-center">
+            <h3 class="font-semibold text-coastal-text">Danh mục Cổ phiếu</h3>
+            <span class="text-xs font-medium text-coastal-navy" id="stocks-total-pnl">Tổng Lãi/Lỗ: 0 đ</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-coastal-muted">
+                <tr>
+                  <th class="px-4 py-3">Mã CP</th>
+                  <th class="px-4 py-3">Ngày mua</th>
+                  <th class="px-4 py-3 text-right">Số lượng</th>
+                  <th class="px-4 py-3 text-right">Giá mua (đ)</th>
+                  <th class="px-4 py-3 text-right">Giá TT (đ)</th>
+                  <th class="px-4 py-3 text-right">Giá trị vốn</th>
+                  <th class="px-4 py-3 text-right">Lãi / Lỗ</th>
+                  <th class="px-4 py-3 text-right">Xoá</th>
+                </tr>
+              </thead>
+              <tbody id="stocks-body" class="divide-y divide-coastal-border"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bento-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-coastal-border flex justify-between items-center">
+            <h3 class="font-semibold text-coastal-text">Danh mục Chứng chỉ quỹ (CCQ)</h3>
+            <span class="text-xs font-medium text-coastal-navy" id="funds-total-pnl">Tổng Lãi/Lỗ: 0 đ</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-coastal-muted">
+                <tr>
+                  <th class="px-4 py-3">Mã Quỹ</th>
+                  <th class="px-4 py-3">Ngày mua</th>
+                  <th class="px-4 py-3 text-right">Số lượng</th>
+                  <th class="px-4 py-3 text-right">Giá mua (đ)</th>
+                  <th class="px-4 py-3 text-right">Giá TT (đ)</th>
+                  <th class="px-4 py-3 text-right">Giá trị vốn</th>
+                  <th class="px-4 py-3 text-right">Lãi / Lỗ</th>
+                  <th class="px-4 py-3 text-right">Xoá</th>
+                </tr>
+              </thead>
+              <tbody id="funds-body" class="divide-y divide-coastal-border"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL VISION BOARD -->
+  <div id="board-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center z-50">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md border border-coastal-border shadow-xl">
+      <h3 class="font-serif text-xl font-semibold text-coastal-text mb-4" id="board-modal-title">Thêm lên Vision Board</h3>
+      <form onsubmit="saveBoardItem(event)" class="space-y-3">
+        <input type="hidden" id="bm-type" />
+        <input type="text" id="bm-title" placeholder="Tiêu đề / nội dung ngắn" required class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <input type="url" id="bm-img" placeholder="Link ảnh (nếu dán ảnh)" class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeBoardModal()" class="px-4 py-2 rounded-xl border border-coastal-border text-xs">Huỷ</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-coastal-navy text-white text-xs font-medium">Dán lên bảng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL THÊM SỔ TIẾT KIỆM -->
+  <div id="deposit-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center z-50">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md border border-coastal-border shadow-xl">
+      <h3 class="font-serif text-xl font-semibold text-coastal-text mb-4">Thêm sổ tiết kiệm mới</h3>
+      <form onsubmit="saveDeposit(event)" class="space-y-3">
+        <input type="text" id="dep-name" placeholder="Tên sổ (vd: Tiết kiệm 1 năm)" required class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <input type="text" id="dep-bank" placeholder="Ngân hàng (NCB, Viettel Money...)" required class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <input type="number" id="dep-amount" placeholder="Số tiền gốc (VNĐ)" required class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" id="dep-months" placeholder="Số tháng" value="12" required class="px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+          <input type="number" step="0.1" id="dep-rate" placeholder="Lãi suất %/năm" value="6.0" required class="px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        </div>
+        <label class="text-xs">Ngày gửi <input type="date" id="dep-start" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/></label><input type="number" step="0.01" id="dep-early" placeholder="Lãi khi rút trước %/năm (nếu có)" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/>
+<input type="text" id="dep-end" placeholder="Ngày đáo hạn (vd: 30/12/2027)" class="w-full px-3.5 py-2 rounded-xl border border-coastal-border text-xs" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeDepositModal()" class="px-4 py-2 rounded-xl border border-coastal-border text-xs">Huỷ</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-coastal-navy text-white text-xs font-medium">Lưu sổ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'life_ledger_clean_v2';
+    const SHEET_API_URL = localStorage.getItem('life_sync') || '';
+    let synced = false;
+
+    const CAT_MAP = {
+      income: ['Lương', 'Thưởng', 'Xem tarot', 'Xem tử vi', 'Tiền bán card', 'Bán len', 'Hoàn tiền', 'Cho/tặng'],
+      fixed: ['Ăn', 'Đồ uống', 'Đi lại', 'Mua sắm thiết yếu', 'Khác', 'Mua gói'],
+      free: ['Quần áo', 'Mỹ phẩm', 'Lego', 'Giải trí', 'Du lịch', 'Quà', 'Nhập card', 'Làm đẹp', 'Tâm linh', 'Khác'],
+      saving: ['Mục tiêu dài hạn', 'Challenge 365 (NCB)', 'Challenge 365 (TECH)']
+    };
+    const SUBCAT_MAP = {
+      'Ăn': ['Ăn sáng', 'Ăn ngoài', 'Ăn vặt', 'Ship đồ ăn'],
+      'Đồ uống': ['Cà phê', 'Trà sữa', 'Matcha', 'Nước'],
+      'Đi lại': ['Đổ xăng', 'Gửi xe', 'Xe công nghệ'],
+      'Lương': ['Lương chuyển khoản', 'Lương tiền mặt'],
+    };
+
+    const DEFAULT_STATE = {
+      boardTheme: 'cream',
+      boardItems: [
+        { id: 1, type: 'image', title: 'Seoul 2027', img: 'https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=500&q=80', x: 4, y: 6, rot: -2, done: false },
+        { id: 2, type: 'image', title: 'Barcelona & Messi', img: 'https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=500&q=80', x: 34, y: 10, rot: 1.5, done: false },
+        { id: 3, type: 'image', title: 'Học bổng Chính sách công', img: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=500&q=80', x: 64, y: 7, rot: -1, done: false },
+        { id: 4, type: 'note', title: '100 triệu tiết kiệm đầu tiên • Kỷ luật mỗi tháng!', img: '', x: 18, y: 60, rot: 2, done: false },
+      ],
+      mapStatuses: { '704': 'hometown', '392': 'visited', '410': 'want', '724': 'want', '840': 'want', '250': 'want' },
+      passports: [
+        { id: 1, continent: 'Châu Á', country: 'Việt Nam', status: 'hometown', stamps: ['Hà Nội (Hometown)'] },
+        { id: 2, continent: 'Châu Á', country: 'Nhật Bản', status: 'visited', stamps: ['Tokyo & Osaka (07/2026)'] },
+        { id: 3, continent: 'Châu Á', country: 'Hàn Quốc', status: 'want', stamps: ['Seoul (Dự kiến 2027)'] },
+      ],
+      monitorLimits: [
+        { name: 'Ăn', limit: 1500000 },
+        { name: 'Đồ uống', limit: 1000000 },
+        { name: 'Đi lại', limit: 500000 },
+        { name: 'Khác', limit: 500000 },
+        { name: 'Tự do', limit: 1000000 },
+      ],
+      challenge365: [
+        { id: 'ncb', name: '365 Challenge • NCB', target: 66795000, saved: 17521000, note: 'Số tiền các ngày đã tô vàng ở cột Date' },
+        { id: 'tech', name: '365 Challenge • TECH', target: 66795000, saved: 0, note: 'Chỉ tính các ngày đã tô vàng ở cột Date (chỉnh trực tiếp)' },
+      ],
+      transactions: [],
+      savingsGoals: [
+        { id: 1, name: '100 triệu', target: 100000000, period: 12, start: '10/26', saved: 0 },
+        { id: 2, name: '2027 - Trip to Korea', target: 30000000, period: 12, start: '07/26', saved: 0 },
+        { id: 3, name: '2028 - Trip to Europe', target: 100000000, period: 30, start: '07/26', saved: 0 },
+        { id: 4, name: '2028 - Trip to the U.S.', target: 100000000, period: 30, start: '07/26', saved: 0 },
+        { id: 5, name: '2030 - Mua nhà', target: 3000000000, period: 100, start: '08/26', saved: 0 },
+      ],
+      deposits: [],
+      stocks: [],
+      funds: []
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_STATE;
+    if (!state.challenge365) state.challenge365 = DEFAULT_STATE.challenge365;
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth() + 1;
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+    let armed = '';
+    function sure(key) {
+      key = key || String(window.event?.target.closest('button')?.getAttribute('onclick'));
+      if (armed === key) { armed = ''; return true; }
+      armed = key;
+      const t = document.createElement('div');
+      t.textContent = 'Bấm lần nữa để xác nhận xoá';
+      t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;background:#083D6E;color:#fff;padding:8px 16px;border-radius:12px';
+      document.body.appendChild(t);
+      setTimeout(() => { t.remove(); armed = ''; }, 3500);
+      return false;
+    }
+    const today = () => new Date().toLocaleDateString('en-CA');
+    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' đ';
+
+    function setSyncStatus(text) {
+      const el = document.getElementById('sync-status');
+      if (el) el.textContent = text;
+    }
+
+    async function pushToSheet() {
+      if (!SHEET_API_URL || !synced) return;
+      setSyncStatus('Đang lưu lên Sheet...');
+      try {
+        await fetch(SHEET_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+        setSyncStatus('Đã gửi lên Sheet');
+      } catch (err) {
+        setSyncStatus('Lưu cục bộ (Offline)');
+      }
+    }
+
+    async function loadFromSheet(manual = false) {
+      if (!SHEET_API_URL) return;
+      if (manual) setSyncStatus('Đang tải từ Sheet...');
+      try {
+        const res = await fetch(SHEET_API_URL + '&t=' + Date.now());
+        const cloudData = await res.json();
+        if (cloudData.error) throw new Error('Sai khoá');
+        synced = true;
+        if (cloudData && Object.keys(cloudData).length > 0) {
+          const old = state;
+          state = Object.assign({}, DEFAULT_STATE, cloudData);
+          state.habits = cloudData.habits || old.habits;
+          state.challenge365.forEach(c => {
+            const o = old.challenge365.find(x => x.id === c.id) || {};
+            ['ticks', 'base', 'plan'].forEach(k => { if (c[k] === undefined) c[k] = o[k]; });
+            if (c.ticks) c.saved = total365(c);
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          setSyncStatus('Đã đồng bộ Sheet');
+        } else {
+          await pushToSheet();
+        }
+      } catch (err) {
+        setSyncStatus('Đang dùng bản offline');
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      pushToSheet();
+    }
+
+    function clearAllSampleData() {
+      if (!sure()) return;
+      exportData();
+      state.boardItems = [];
+      state.passports = [];
+      state.transactions = [];
+      state.deposits = [];
+      state.stocks = [];
+      state.funds = [];
+      state.mapStatuses = {};
+      state.challenge365.forEach(c => Object.assign(c, { saved: 0, base: 0, ticks: [] }));
+      state.habits = [];
+      state.moods = {};
+      saveState();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium bg-coastal-sky text-coastal-navy'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50';
+      });
+      if (tab === 'travel') setTimeout(renderBeenMap, 50);
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    function switchMoneySub(sub) {
+      document.querySelectorAll('.money-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`money-${sub}`).classList.remove('hidden');
+      document.querySelectorAll('.money-sub-btn').forEach(btn => {
+        btn.className = btn.dataset.sub === sub
+          ? 'money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium bg-coastal-navy text-white'
+          : 'money-sub-btn px-4 py-1.5 rounded-lg text-xs font-medium text-coastal-muted hover:text-coastal-text';
+      });
+    }
+
+    function switchExpenseView(v) {
+      document.getElementById('eview-list').classList.toggle('hidden', v !== 'list');
+      document.getElementById('eview-report').classList.toggle('hidden', v !== 'report');
+      document.querySelectorAll('.eview-btn').forEach(btn => {
+        btn.className = btn.dataset.eview === v
+          ? 'eview-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-coastal-sky text-coastal-navy'
+          : 'eview-btn px-3 py-1.5 rounded-lg text-xs font-medium text-coastal-muted border border-coastal-border';
+      });
+    }
+
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+      if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+      renderMoney();
+    }
+
+    // ==================== CHALLENGE 365 & HABIT ====================
+    const total365 = c => Number(c.base || 0) + (c.ticks || []).reduce((a, n) => a + n * 1000, 0);
+    const hint365 = {};
+    const NCB_PLAN = '223,224,194,209,114,63,97,52,132,235,27,171,151,284,242,47,48,181,327,228,30,176,136,250,21,28,254,357,185,103,365,343,252,1,18,207,243,246,281,135,117,307,147,275,309,286,104,220,154,274,226,25,173,225,283,324,216,77,177,24,179,130,350,288,341,17,204,138,110,149,169,297,167,354,321,302,131,364,40,81,293,282,232,294,155,148,14,170,298,43,342,295'.split(',').map(Number);
+    const planDate = k => new Date(Date.UTC(2026, 10, 1 + k)).toISOString().slice(0, 10);
+    function prep365(c, i) {
+      c.ticks ||= []; c.base ??= Number(c.saved || 0);
+      if (c.id === 'ncb') c.plan ||= Object.fromEntries(NCB_PLAN.map((n, k) => [planDate(k), n]));
+      else c.name = '365 Challenge • Techcombank';
+    }
+    const addDays = (d, k) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10);
+    function numberFor(c, date) {
+      if (!c.plan[date]) {
+        const used = new Set([...Object.values(c.plan), ...c.ticks]);
+        const left = Array.from({ length: 365 }, (_, k) => k + 1).filter(n => !used.has(n));
+        const seed = [...date].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+        if (left.length) c.plan[date] = left[seed % left.length];
+      }
+      return c.plan[date];
+    }
+    function todayNumber(c) {
+      if (c.id === 'ncb') return numberFor(c, today());
+      const n = Math.round((new Date(today()) - new Date('2027-01-01')) / 864e5) + 1;
+      return n >= 1 && n <= 365 ? n : null;
+    }
+    function upcoming(c, i) {
+      const list = Array.from({ length: 30 }, (_, k) => addDays(today(), k)).map(d => [d, numberFor(c, d)]).filter(x => x[1]);
+      return `<details open><summary class="text-sm font-semibold">Các số sắp tới (30 ngày)</summary><div class="flex flex-wrap gap-1.5 mt-2">${list.map(([d, n]) => `<button onclick="tick365(${i},${n},event)" class="cell px-2 ${c.ticks.includes(n) ? 'on' : ''}" style="height:42px">${d.slice(8)}/${d.slice(5, 7)}<br><b>${n}k</b></button>`).join('')}</div></details>`;
+    }
+    function render365() {
+      document.getElementById('challenge-365-grid').innerHTML = state.challenge365.map((c, i) => {
+        prep365(c, i);
+        const sum = total365(c), pct = Math.min(100, Math.round(sum / c.target * 100)), t = todayNumber(c);
+        const cells = Array.from({ length: 365 }, (_, k) => k + 1).map(n =>
+          `<button onclick="tick365(${i},${n},event)" title="${fmt(n * 1000)}" class="cell ${c.ticks.includes(n) ? 'on' : ''} ${t === n ? 'hint' : ''}">${n}</button>`).join('');
+        return `<div class="bento-card p-5 space-y-3">
+          <h3 class="font-serif text-xl font-semibold text-coastal-navy">${esc(c.name)}</h3>
+          <p class="font-semibold">${fmt(sum)} / ${fmt(c.target)} (${pct}%) • ${c.ticks.length}/365 ô</p>
+          <div class="h-3 rounded-full bg-coastal-sky overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-blue-600" style="width:${pct}%"></div></div>
+          <p class="text-sm font-semibold">${t ? `${c.id === 'ncb' ? '🎲' : '📅'} Số hôm nay: ${t} = ${fmt(t * 1000)} ${c.ticks.includes(t) ? '✅ đã nạp' : `<button onclick="tick365(${i},${t},event)" class="ml-2 px-3 py-1 rounded-xl bg-amber-100">Đã nạp</button>`}` : '⏳ Bắt đầu từ 01/01/2027'}</p>
+          <label class="text-xs">Đã nạp ngoài bảng: <input type="number" value="${c.base}" onchange="state.challenge365[${i}].base=Number(this.value);saveState()" class="w-32 border border-coastal-border rounded-lg px-2 py-1" /></label>
+          ${c.id === 'ncb' ? upcoming(c, i) : ''}
+          <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(36px,1fr))">${cells}</div>
+        </div>`;
+      }).join('');
+      state.challenge365.forEach(c => c.saved = total365(c));
+    }
+    function tick365(i, n, e) {
+      const c = state.challenge365[i], k = c.ticks.indexOf(n);
+      if (k < 0) { c.ticks.push(n); party(e); } else c.ticks.splice(k, 1);
+      c.saved = total365(c);
+      saveState();
+    }
+    function party(e) {
+      for (let k = 0; k < 14; k++) {
+        const el = document.createElement('span');
+        el.className = 'spark';
+        el.textContent = ['🐚', '🫧', '🌸', '⭐'][k % 4];
+        el.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--x:${Math.random() * 180 - 90}px;--y:${Math.random() * 180 - 120}px`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+    function renderHabits() {
+      state.habits ||= ['💧 Uống đủ nước', '📚 Đọc sách', '🧘 Vận động'].map((name, id) => ({ id, name, days: {} }));
+      const pick = document.getElementById('habit-month');
+      pick.value ||= today().slice(0, 7);
+      const ym = pick.value, [y, m] = ym.split('-').map(Number), len = new Date(y, m, 0).getDate();
+      const keys = Array.from({ length: len }, (_, k) => `${ym}-${String(k + 1).padStart(2, '0')}`);
+      let done = 0;
+      document.getElementById('habit-table').innerHTML = `<tr><th class="text-left sticky left-0 bg-white">Thói quen</th>${keys.map((_, k) => `<th class="px-1 text-xs">${k + 1}</th>`).join('')}<th></th></tr>` +
+        state.habits.map((h, i) => `<tr><td class="sticky left-0 bg-white pr-3 font-semibold whitespace-nowrap">${esc(h.name)}</td>${keys.map(key => {
+          const v = h.days[key] === 1, future = key > today(); if (v) done++;
+          return `<td><button ${future ? 'disabled' : ''} onclick="tickHabit(${i},'${key}',event)" class="w-7 h-7 rounded-lg ${key === today() ? 'bg-amber-100' : 'bg-sky-50'}">${future ? '·' : v ? '🌸' : '🥀'}</button></td>`;
+        }).join('')}<td><button onclick="deleteHabit(${i})" class="px-2 text-rose-500">✕</button></td></tr>`).join('');
+      const pct = state.habits.length ? Math.round(done / Math.max(1, state.habits.length * keys.filter(k => k <= today()).length) * 100) : 0;
+      document.getElementById('garden-icon').textContent = pct >= 70 ? '🌳' : pct >= 35 ? '🪴' : '🌱';
+      document.getElementById('habit-stats').textContent = `Tháng ${m}/${y}: đã nở ${done} bông (${pct}%)`;
+    }
+const MOODS = { m: ['🥰 Rất vui', '😊 Vui', '😐 Bình thường', '😢 Buồn', '😫 Mệt mỏi', '😤 Bực bội', '😰 Lo lắng', '😌 Bình yên', '🤩 Hào hứng', '🤒 Ốm'], w: ['☀️ Nắng', '🥵 Nóng', '⛅ Râm mát', '☁️ Âm u', '🌦️ Mưa rào', '🌧️ Mưa', '⛈️ Giông', '🌬️ Gió', '🥶 Lạnh', '🌫️ Sương mù'] };
+    function setMood(kind, k) {
+      const d = document.getElementById('mood-date').value, v = MOODS[kind][k];
+      state.moods[d] ||= {};
+      if (state.moods[d][kind] === v) delete state.moods[d][kind]; else state.moods[d][kind] = v;
+      saveState();
+    }
+    function renderMood() {
+      state.moods ||= {};
+      const input = document.getElementById('mood-date');
+      input.value ||= today();
+      input.max = today();
+      const day = input.value, [y, m] = day.split('-').map(Number), ym = day.slice(0, 7);
+      document.getElementById('mood-picks').innerHTML = [['m', 'Tâm trạng'], ['w', 'Thời tiết']].map(([kind, label]) => `<div class="flex flex-wrap gap-1.5 items-center text-xs"><b class="w-20">${label}</b>${MOODS[kind].map((v, k) => `<button onclick="setMood('${kind}',${k})" class="cell px-2 ${state.moods[day]?.[kind] === v ? 'on' : ''}">${v}</button>`).join('')}</div>`).join('');
+      const icon = v => v ? v.split(' ')[0] : '';
+      document.getElementById('mood-cal').innerHTML = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<b>${x}</b>`).join('') + '<i></i>'.repeat((new Date(y, m - 1, 1).getDay() + 6) % 7) +
+        Array.from({ length: new Date(y, m, 0).getDate() }, (_, k) => {
+          const d = `${ym}-${String(k + 1).padStart(2, '0')}`, v = state.moods[d] || {};
+          return `<button ${d > today() ? 'disabled' : ''} onclick="document.getElementById('mood-date').value='${d}';renderMood()" class="min-h-[46px] rounded-lg border ${d === day ? 'border-blue-700 border-2' : 'border-coastal-border'}">${k + 1}<br>${icon(v.m)}${icon(v.w)}</button>`;
+        }).join('');
+      const count = {};
+      Object.entries(state.moods).filter(([d]) => d.startsWith(ym)).forEach(([, v]) => Object.values(v).forEach(x => count[x] = (count[x] || 0) + 1));
+      document.getElementById('mood-sum').textContent = `Tháng ${m}: ` + (Object.entries(count).map(([k, n]) => `${k} × ${n}`).join(' • ') || 'chưa ghi gì');
+    }
+    function tickHabit(i, key, e) {
+      const days = state.habits[i].days;
+      if (days[key] === 1) delete days[key]; else { days[key] = 1; party(e); }
+      saveState();
+    }
+    function addHabit(e) {
+      e.preventDefault();
+      state.habits.push({ id: Date.now(), name: document.getElementById('habit-name').value, days: {} });
+      e.target.reset();
+      saveState();
+    }
+    function deleteHabit(i) { if (sure()) { state.habits.splice(i, 1); saveState(); } }
+
+    // ==================== HOME ====================
+    function renderHome() {
+      const totalSav = state.deposits.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const totalInt = state.deposits.reduce((a, b) => a + Number(b.interest || 0), 0);
+      document.getElementById('hero-savings').textContent = fmt(totalSav);
+      document.getElementById('home-total-savings').textContent = fmt(totalSav);
+      document.getElementById('home-total-interest').textContent = fmt(totalInt);
+      document.getElementById('home-deposit-count').textContent = state.deposits.length;
+
+      const trip = state.savingsGoals.filter(g => /trip/i.test(g.name)).sort((a, b) => a.name.localeCompare(b.name))[0];
+      document.getElementById('home-trip-name').textContent = trip ? trip.name : 'Chưa có chuyến đi';
+      document.getElementById('home-trip-budget').textContent = trip ? `Đã có ${fmt(trip.saved)} / ${fmt(trip.target)}` : '';
+
+      const visited = Object.values(Object.fromEntries(state.passports.map((p, i) => [i, p.status]))).filter(s => s === 'visited' || s === 'hometown' || s === 'lived').length;
+      document.getElementById('hero-countries').textContent = visited;
+
+      const monthTxs = state.transactions.filter(t => t.date && t.date.startsWith(`${viewYear}-${String(viewMonth).padStart(2, '0')}`));
+      document.getElementById('home-monitor-preview').innerHTML = state.monitorLimits.map(m => {
+        const spent = monthTxs.filter(t => (m.name === 'Tự do' ? t.type === 'free' : t.category === m.name)).reduce((a, b) => a + Number(b.amount || 0), 0);
+        const pct = Math.min(100, Math.round((spent / m.limit) * 100));
+        const over = spent > m.limit;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium">${m.name}</span>
+              <span class="${over ? 'text-coastal-coral font-medium' : 'text-coastal-muted'}">${fmt(spent)} / ${fmt(m.limit)}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${over ? 'bg-coastal-coral' : 'bg-coastal-ocean'}" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('home-vision-preview').innerHTML = state.boardItems.slice(0, 4).map(v => `
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-2 h-2 rounded-full ${v.done ? 'bg-emerald-500' : 'bg-coastal-navy'}"></span>
+          <span class="${v.done ? 'line-through text-coastal-muted' : 'text-coastal-text font-medium'}">${esc(v.title)}</span>
+        </div>`).join('') || `<p class="text-xs text-coastal-muted">Chưa có mục tiêu trên Vision Board.</p>`;
+    }
+
+    // ==================== VISION BOARD ====================
+    function setBoardTheme(t) { state.boardTheme = t; saveState(); }
+    function deleteBoardItem(e, id) {
+      e.stopPropagation(); if (!sure()) return;
+      state.boardItems = state.boardItems.filter(x => x.id !== id);
+      saveState();
+    }
+    function renderVisionBoard() {
+      const canvas = document.getElementById('vision-board-canvas');
+      canvas.className = 'relative w-full h-[560px] rounded-3xl border border-coastal-border shadow-inner overflow-hidden vision-board-coastal';
+      canvas.innerHTML = state.boardItems.map(item => {
+        const delBtn = `<button type="button" onpointerdown="event.stopPropagation()" onclick="deleteBoardItem(event, ${item.id})" class="delete-btn absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold shadow flex items-center justify-center hover:bg-rose-600 z-20" title="Xoá thẻ">✕</button>`;
+        if (item.type === 'image') {
+          return `
+            <div class="board-item bg-white p-2 pb-4 rounded-xl shadow-md border border-slate-200 w-52 ${item.done ? 'opacity-65' : ''}"
+                 style="left:${item.x}%; top:${item.y}%; transform:rotate(${item.rot || 0}deg);"
+                 data-id="${item.id}" ondblclick="toggleBoardItem(${item.id})">
+              ${delBtn}
+              <div class="aspect-[4/3] rounded-lg overflow-hidden bg-slate-100 mb-2 pointer-events-none">
+                <img src="${item.img || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80'}" class="w-full h-full object-cover" />
+              </div>
+              <p class="font-serif text-xs font-semibold text-center text-coastal-text pointer-events-none ${item.done ? 'line-through' : ''}">${esc(item.title)}</p>
+            </div>`;
+        }
+        return `
+          <div class="board-item bg-amber-100 p-4 rounded-xl shadow-md border border-amber-200 w-56 ${item.done ? 'opacity-65' : ''}"
+               style="left:${item.x}%; top:${item.y}%; transform:rotate(${item.rot || 0}deg);"
+               data-id="${item.id}" ondblclick="toggleBoardItem(${item.id})">
+            ${delBtn}
+            <p class="font-serif text-sm text-amber-950 font-medium leading-relaxed pointer-events-none ${item.done ? 'line-through' : ''}">${esc(item.title)}</p>
+          </div>`;
+      }).join('');
+
+      canvas.querySelectorAll('.board-item').forEach(el => el.addEventListener('pointerdown', startDrag));
+    }
+
+    let dragEl = null, dragStartX = 0, dragStartY = 0, origLeft = 0, origTop = 0;
+    function startDrag(e) {
+      if (e.target.closest('button')) return;
+      dragEl = e.currentTarget;
+      const canvas = document.getElementById('vision-board-canvas').getBoundingClientRect();
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      origLeft = (parseFloat(dragEl.style.left) / 100) * canvas.width;
+      origTop = (parseFloat(dragEl.style.top) / 100) * canvas.height;
+      dragEl.setPointerCapture(e.pointerId);
+      dragEl.addEventListener('pointermove', onDrag);
+      dragEl.addEventListener('pointerup', endDrag);
+    }
+    function onDrag(e) {
+      if (!dragEl) return;
+      const canvas = document.getElementById('vision-board-canvas').getBoundingClientRect();
+      const nx = Math.max(0, Math.min(88, ((origLeft + e.clientX - dragStartX) / canvas.width) * 100));
+      const ny = Math.max(0, Math.min(82, ((origTop + e.clientY - dragStartY) / canvas.height) * 100));
+      dragEl.style.left = nx + '%';
+      dragEl.style.top = ny + '%';
+    }
+    function endDrag(e) {
+      if (!dragEl) return;
+      const id = Number(dragEl.dataset.id);
+      const item = state.boardItems.find(x => x.id === id);
+      if (item) {
+        item.x = parseFloat(dragEl.style.left);
+        item.y = parseFloat(dragEl.style.top);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        pushToSheet();
+      }
+      dragEl.removeEventListener('pointermove', onDrag);
+      dragEl.removeEventListener('pointerup', endDrag);
+      dragEl = null;
+    }
+    function toggleBoardItem(id) {
+      const item = state.boardItems.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveState(); }
+    }
+    function openBoardModal(type) {
+      document.getElementById('bm-type').value = type;
+      document.getElementById('bm-img').style.display = type === 'image' ? 'block' : 'none';
+      document.getElementById('board-modal-title').textContent = type === 'image' ? 'Dán ảnh lên Vision Board' : 'Dán ghi chú (Note)';
+      document.getElementById('board-modal').classList.remove('hidden');
+      document.getElementById('board-modal').classList.add('flex');
+    }
+    function closeBoardModal() {
+      document.getElementById('board-modal').classList.add('hidden');
+      document.getElementById('board-modal').classList.remove('flex');
+    }
+    function saveBoardItem(e) {
+      e.preventDefault();
+      state.boardItems.push({
+        id: Date.now(),
+        type: document.getElementById('bm-type').value,
+        title: document.getElementById('bm-title').value,
+        img: document.getElementById('bm-img').value,
+        x: 10 + Math.random() * 50,
+        y: 10 + Math.random() * 45,
+        rot: Math.round((Math.random() - 0.5) * 6),
+        done: false
+      });
+      e.target.reset();
+      closeBoardModal();
+      saveState();
+    }
+
+    // ==================== TRAVEL & MAP ====================
+    let mapLoaded = false;
+    const SHADE = { visited: ['#6EE7B7', '#047857'], lived: ['#7DD3FC', '#075985'], hometown: ['#FDA4AF', '#BE123C'], want: ['#FDE68A', '#B45309'] };
+    const KNOWN = { 'việt nam': '704', 'nhật bản': '392', 'hàn quốc': '410' };
+    const SHAPES = 'life_city_shapes';
+    let world = null, shapes = {};
+    try { shapes = JSON.parse(localStorage.getItem(SHAPES)) || {}; } catch {}
+    async function geocode(q) {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&polygon_geojson=1&polygon_threshold=0.01&q=' + encodeURIComponent(q));
+      return (await r.json())[0];
+    }
+    async function addCity(idx, name, date, extra = {}) {
+      const p = state.passports[idx];
+      name = name.trim();
+      if (!name) return;
+      p.cities ||= [];
+      if (!p.cities.some(c => c.name === name && (c.date || '') === (date || ''))) p.cities.push({ name, date, ...extra });
+      saveState();
+      await locate(p);
+    }
+    async function locate(p) {
+      try {
+        for (const c of p.cities?.length ? p.cities : [null]) {
+          const q = c ? `${c.name}, ${p.country}` : p.country;
+          if (c ? shapes[q] : p.mapId) continue;
+          const hit = await geocode(q);
+          if (!hit) { alert('Không tìm thấy: ' + q); continue; }
+          const pt = [+hit.lon, +hit.lat];
+          p.mapId ||= world?.find(f => d3.geoContains(f, pt))?.id;
+          if (c) {
+            let g = hit.geojson;
+            if (g && /Polygon/.test(g.type)) {
+              const polys = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(r => d3.geoArea({ type: 'Polygon', coordinates: r }) > 2 * Math.PI ? r.map(x => x.slice().reverse()) : r);
+              g = { type: 'MultiPolygon', coordinates: polys };
+            } else g = null;
+            shapes[q] = { pt, g };
+            try { localStorage.setItem(SHAPES, JSON.stringify(shapes)); } catch {}
+          }
+          await new Promise(ok => setTimeout(ok, 1100));
+        }
+      } catch { alert('Không tải được vị trí, hãy kiểm tra mạng.'); }
+      saveState();
+    }
+    let stopNo = 0;
+    function addStop() {
+      const n = ++stopNo, last = [...document.querySelectorAll('#pp-stops .stop-country')].pop()?.value || '';
+      const row = document.createElement('div');
+      row.className = 'flex gap-2 items-center';
+      row.innerHTML = `<input required list="country-list" placeholder="Quốc gia" class="stop-country flex-1 min-w-0 border border-coastal-border rounded-lg px-2 py-2 text-xs" oninput="fillCities(this.value,'s${n}')" /><datalist id="s${n}">${cityOptions(last)}</datalist><input required list="s${n}" placeholder="Thành phố / suburb" class="stop-city flex-1 min-w-0 border border-coastal-border rounded-lg px-2 py-2 text-xs" /><button type="button" class="text-rose-500" onclick="if(document.querySelectorAll('#pp-stops > div').length>1)this.parentNode.remove()">✕</button>`;
+      row.querySelector('.stop-country').value = last;
+      document.getElementById('pp-stops').appendChild(row);
+    }
+    async function addPassportEntry(e) {
+      e.preventDefault();
+      const [trip, date, end, status] = ['trip', 'date', 'end', 'status'].map(k => document.getElementById('pp-' + k).value.trim());
+      if (date && end && end < date) return alert('Ngày về phải sau ngày đi.');
+      const stops = [...document.querySelectorAll('#pp-stops > div')].map(r => [r.querySelector('.stop-country').value.trim(), r.querySelector('.stop-city').value.trim()]);
+      const rank = ['want', 'visited', 'lived', 'hometown'];
+      e.target.reset();
+      document.getElementById('pp-stops').innerHTML = '';
+      addStop();
+      for (const [country, city] of stops) {
+        let i = state.passports.findIndex(p => p.country.toLowerCase() === country.toLowerCase());
+        if (i < 0) i = state.passports.push({ id: Date.now(), country, status, stamps: [] }) - 1;
+        else if (rank.indexOf(status) > rank.indexOf(state.passports[i].status)) state.passports[i].status = status;
+        await addCity(i, city, date, { end, trip, status });
+      }
+    }
+    function deletePassport(idx) { if (!sure('passport' + idx)) return; state.passports.splice(idx, 1); saveState(); }
+    function deleteCity(i, k) { state.passports[i].cities.splice(k, 1); saveState(); }
+    function renderBeenMap() {
+      state.passports.forEach(p => p.mapId ||= KNOWN[p.country.toLowerCase()]);
+      const names = { want: 'Muốn đi', visited: 'Đã đi', lived: 'Du học / Sống', hometown: 'Hometown' };
+      document.getElementById('passport-grid').innerHTML = state.passports.map((p, i) => `
+        <div class="bento-card p-5 space-y-2">
+          <div class="flex justify-between"><h4 class="font-serif font-semibold text-lg">${esc(p.country)}</h4><button onclick="deletePassport(${i})" class="text-rose-500">✕ Xoá</button></div>
+          <select onchange="state.passports[${i}].status=this.value;saveState()" class="text-xs border border-coastal-border rounded-lg p-1">${Object.entries(names).map(([v, n]) => `<option value="${v}" ${p.status === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <div class="flex flex-wrap gap-1.5 text-xs">${(p.cities || []).map((c, k) => `<button onclick="deleteCity(${i},${k})" class="px-2 py-1 rounded-lg text-white" style="background:${SHADE[c.status || p.status]?.[1]}">${esc(c.name)} ✕</button>`).join('')}${(p.stamps || []).map(x => `<span class="px-2 py-1 rounded-lg border border-dashed">${esc(x)}</span>`).join('')}</div>
+          <input type="date" class="text-xs border rounded-lg p-1" /><datalist id="c${i}">${cityOptions(p.country)}</datalist><input list="c${i}" placeholder="+ thành phố rồi nhấn Enter" onkeydown="if(event.key==='Enter')addCity(${i},this.value,this.parentNode.querySelector('[type=date]').value)" class="w-full text-xs border border-coastal-border rounded-lg p-2" />
+        </div>`).join('');
+      renderStamps();
+      drawMap();
+    }
+    const PLACES = 'Việt Nam:Hà Nội,Sài Gòn,Hải Phòng,Đà Nẵng,Huế,Cần Thơ,An Giang,Bà Rịa,Bắc Giang,Bắc Kạn,Bạc Liêu,Bắc Ninh,Bến Tre,Bình Định,Bình Dương,Bình Phước,Bình Thuận,Cà Mau,Cao Bằng,Đắk Lắk,Đắk Nông,Điện Biên,Đồng Nai,Đồng Tháp,Gia Lai,Hà Giang,Hà Nam,Hà Tĩnh,Hải Dương,Hậu Giang,Hòa Bình,Hưng Yên,Khánh Hòa,Kiên Giang,Kon Tum,Lai Châu,Lâm Đồng,Lạng Sơn,Lào Cai,Long An,Nam Định,Nghệ An,Ninh Bình,Ninh Thuận,Phú Thọ,Phú Yên,Quảng Bình,Quảng Nam,Quảng Ngãi,Quảng Ninh,Quảng Trị,Sóc Trăng,Sơn La,Tây Ninh,Thái Bình,Thái Nguyên,Thanh Hóa,Tiền Giang,Trà Vinh,Tuyên Quang,Vĩnh Long,Vĩnh Phúc,Yên Bái,Hạ Long,Cát Bà,Đồ Sơn,Sa Pa,Mộc Châu,Mai Châu,Tam Đảo,Ba Vì,Sầm Sơn,Cửa Lò,Đồng Hới,Phong Nha,Hội An,Tam Kỳ,Quy Nhơn,Tuy Hòa,Nha Trang,Cam Ranh,Phan Rang,Mũi Né,Phan Thiết,Đà Lạt,Bảo Lộc,Buôn Ma Thuột,Pleiku,Vũng Tàu,Côn Đảo,Phú Quốc,Hà Tiên,Châu Đốc,Mỹ Tho|Nhật Bản:Tokyo,Kyoto,Osaka,Nara,Sapporo,Fukuoka|Hàn Quốc:Seoul,Busan,Jeju,Incheon|Trung Quốc:Bắc Kinh,Thượng Hải,Quảng Châu,Thành Đô,Tây An|Đài Loan:Đài Bắc,Cao Hùng,Đài Trung|Thái Lan:Bangkok,Chiang Mai,Phuket,Pattaya|Singapore:Singapore|Malaysia:Kuala Lumpur,Penang|Indonesia:Jakarta,Bali|Philippines:Manila,Cebu|Campuchia:Phnom Penh,Siem Reap|Lào:Viêng Chăn,Luang Prabang|Ấn Độ:Delhi,Mumbai|UAE:Dubai,Abu Dhabi|Thổ Nhĩ Kỳ:Istanbul|Úc:Sydney,Melbourne,Brisbane,Perth,Canberra,Adelaide|New Zealand:Auckland,Queenstown|Pháp:Paris,Nice,Lyon|Anh:London,Manchester,Edinburgh|Đức:Berlin,Munich|Ý:Rome,Venice,Milan,Florence|Tây Ban Nha:Barcelona,Madrid,Seville|Hà Lan:Amsterdam|Thụy Sĩ:Zurich,Geneva|Áo:Vienna|Séc:Prague|Bồ Đào Nha:Lisbon|Hy Lạp:Athens,Santorini|Nga:Moscow,Saint Petersburg|Mỹ:New York,Los Angeles,San Francisco,Chicago,Seattle,Boston|Canada:Toronto,Vancouver,Montreal|Mexico:Mexico City|Brazil:Rio de Janeiro|Argentina:Buenos Aires|Ai Cập:Cairo|Maroc:Marrakech|Nam Phi:Cape Town'.split('|').map(x => x.split(':'));
+    const ICONS = { 'Hải Phòng': '🦀', 'Hạ Long': '⛵', 'Nha Trang': '🏖️', 'Phú Quốc': '🏝️', 'Sa Pa': '⛰️', 'Vũng Tàu': '🌊', 'Hà Nội': '🍜', 'Sài Gòn': '🥖', 'Đà Nẵng': '🐉', 'Huế': '👑', 'Hội An': '🏮', 'Đà Lạt': '🌲', Tokyo: '🗼', Kyoto: '⛩️', Osaka: '🐙', Nara: '🦌', Seoul: '🍲', Busan: '🐟', Jeju: '🍊', 'Bắc Kinh': '🏯', 'Thượng Hải': '🌆', 'Thành Đô': '🐼', 'Đài Bắc': '🧋', Bangkok: '🛕', Singapore: '🦁', Bali: '🌴', Sydney: '🎭', Melbourne: '☕', Paris: '🥐', London: '🎡', 'New York': '🗽', 'San Francisco': '🌉', Rome: '🏛️', Venice: '🛶', Barcelona: '⚽', Amsterdam: '🌷', Cairo: '🐫', Dubai: '🏙️' };
+    const cityOptions = country => (PLACES.find(x => x[0].toLowerCase() === String(country).toLowerCase())?.[1] || '').split(',').map(c => `<option value="${c}">`).join('');
+    function fillCities(country, id) { document.getElementById(id).innerHTML = cityOptions(country); }
+    function renderStamps() {
+      document.getElementById('country-list').innerHTML = PLACES.map(x => `<option value="${x[0]}">`).join('');
+      const all = state.passports.flatMap(p => (p.cities || []).filter(c => (c.status || p.status) !== 'want').map(c => ({ ...c, country: p.country }))).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const ink = ['#0B5394', '#BE123C', '#047857', '#6D28D9'];
+      document.getElementById('stamp-book').innerHTML = all.map((c, k) => `<div class="stamp" style="color:${ink[k % 4]};--r:${k * 37 % 21 - 10}deg;border-radius:${k % 3 ? '50%' : '16px'}"><small>${esc(c.country)}</small><span style="font-size:34px">${ICONS[c.name] || '✈️'}</span><b>${esc(c.name)}</b><small>${c.date ? [c.date, c.end].filter(Boolean).map(d => d.split('-').reverse().join('.').slice(0, c.end ? 5 : 10)).join(' – ') + (c.end ? '.' + c.end.slice(0, 4) : '') : 'ĐÃ ĐẾN'}</small></div>`).join('') || '<p class="text-xs">Thêm thành phố đã đi để đóng con dấu đầu tiên.</p>';
+    }
+
+    function drawMap() {
+      if (document.getElementById('tab-travel').classList.contains('hidden')) return;
+      const svg = d3.select('#been-map-svg'), box = document.getElementById('been-map-container');
+      const W = box.clientWidth || 900, H = box.clientHeight || 480;
+      const proj = d3.geoNaturalEarth1().scale(W / 5.6).translate([W / 2, H / 1.9]), path = d3.geoPath(proj);
+      if (!mapLoaded) {
+        mapLoaded = true;
+        svg.attr('viewBox', `0 0 ${W} ${H}`);
+        d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(async w => {
+          world = topojson.feature(w, w.objects.countries).features;
+          const root = svg.append('g');
+          const zoom = d3.zoom().scaleExtent([1, 80]).on('zoom', e => { root.attr('transform', e.transform); svg.selectAll('circle').attr('r', 4 / e.transform.k); });
+          svg.call(zoom);
+          root.selectAll('path').data(world).join('path').attr('class', 'land').attr('d', path).attr('stroke', '#7BAFD4').attr('vector-effect', 'non-scaling-stroke')
+            .on('click', (e, f) => {
+              const [[x0, y0], [x1, y1]] = path.bounds(f), k = Math.min(40, 0.8 / Math.max((x1 - x0) / W, (y1 - y0) / H));
+              svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+            }).append('title').text(f => f.properties.name);
+          root.append('g').attr('class', 'cities');
+          drawMap();
+          for (const p of state.passports) if (!p.mapId || p.cities?.some(c => !shapes[`${c.name}, ${p.country}`])) await locate(p);
+        }).catch(() => { mapLoaded = false; alert('Không tải được bản đồ. Hãy mở file bằng Chrome và có mạng.'); });
+        return;
+      }
+      if (!world) return;
+      svg.selectAll('path.land').attr('fill', f => SHADE[state.passports.find(p => p.mapId === f.id)?.status]?.[0] || '#fff');
+      const list = state.passports.flatMap(p => (p.cities || []).map(c => ({ ...shapes[`${c.name}, ${p.country}`], name: c.name, color: SHADE[c.status || p.status]?.[1] }))).filter(c => c.pt);
+      const layer = svg.select('g.cities');
+      layer.selectAll('*').remove();
+      list.forEach(c => {
+        if (c.g) layer.append('path').attr('d', path(c.g)).attr('fill', c.color);
+        layer.append('circle').attr('cx', proj(c.pt)[0]).attr('cy', proj(c.pt)[1]).attr('r', 4 / d3.zoomTransform(svg.node()).k).attr('fill', c.color).append('title').text(c.name);
+      });
+    }
+
+    // ==================== MONEY & CSV IMPORT ====================
+    function importTransactionsCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length < 3) continue;
+          const dateRaw = cols[0];
+          const money = cols.slice(1).find(c => /^\d[\d.,\s]*(đ|₫|vnđ)?$/i.test(c));
+          const amountNum = Number((money || '').replace(/\D/g, ''));
+          if (dateRaw && amountNum > 0) {
+            state.transactions.push({
+              id: Date.now() + i,
+              date: dateRaw.includes('/') ? dateRaw.split('/').reverse().map(x => x.padStart(2, '0')).join('-') : dateRaw,
+              type: 'free',
+              category: cols[1] || 'Khác',
+              subcat: cols[2] || '',
+              note: cols[3] || 'Nhập từ CSV',
+              amount: amountNum
+            });
+            added++;
+          }
+        }
+        alert(`Đã nhập thành công ${added} dòng từ file CSV!`);
+        saveState();
+      };
+      reader.readAsText(file);
+    }
+
+    function updateSubcatDropdown() {
+      const type = document.getElementById('tx-type').value;
+      const catEl = document.getElementById('tx-category');
+      const prevCat = catEl.value;
+      const cats = CAT_MAP[type] || [];
+      if (!cats.includes(prevCat)) {
+        catEl.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
+      const subEl = document.getElementById('tx-subcat');
+      if (type === 'saving') {
+        subEl.innerHTML = state.savingsGoals.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+      } else {
+        const subs = SUBCAT_MAP[catEl.value] || ['—'];
+        subEl.innerHTML = subs.map(s => `<option value="${s === '—' ? '' : s}">${esc(s)}</option>`).join('');
+      }
+    }
+
+    function addTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const subcat = document.getElementById('tx-subcat').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      state.transactions.unshift({
+        id: Date.now(),
+        date: document.getElementById('tx-date').value,
+        type,
+        category: document.getElementById('tx-category').value,
+        subcat,
+        note: document.getElementById('tx-note').value,
+        amount
+      });
+      if (type === 'saving' && subcat) {
+        const g = state.savingsGoals.find(x => x.name === subcat);
+        if (g) g.saved = Number(g.saved || 0) + amount;
+      }
+      e.target.reset();
+      document.getElementById('tx-date').value = today();
+      updateSubcatDropdown();
+      saveState();
+    }
+    function deleteTx(id) {
+      if (!sure()) return;
+      const t = state.transactions.find(x => x.id === id);
+      const g = t?.type === 'saving' && state.savingsGoals.find(x => x.name === t.subcat);
+      if (g) g.saved = Math.max(0, Number(g.saved || 0) - Number(t.amount));
+      state.transactions = state.transactions.filter(t => t.id !== id); saveState(); }
+    function updateChallenge365(idx, val) { state.challenge365[idx].saved = Number(val || 0); saveState(); }
+
+    function renderMoney() {
+      const ym = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
+      document.getElementById('current-month-label').textContent = `Tháng ${String(viewMonth).padStart(2, '0')}/${viewYear}`;
+      const monthTxs = state.transactions.filter(t => t.date && t.date.startsWith(ym));
+
+      render365();
+
+      document.getElementById('money-monitor-list').innerHTML = state.monitorLimits.map(m => {
+        const spent = monthTxs.filter(t => (m.name === 'Tự do' ? t.type === 'free' : t.category === m.name)).reduce((x, t) => x + Number(t.amount), 0);
+        return `<div><div class="flex justify-between text-[11px]"><b>${esc(m.name)}</b><span class="${spent > m.limit ? 'text-rose-600' : ''}">${fmt(spent)}/${fmt(m.limit)}</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ${spent > m.limit ? 'bg-rose-500' : 'bg-sky-500'}" style="width:${Math.min(100, spent / m.limit * 100)}%"></div></div></div>`;
+      }).join('');
+
+      document.getElementById('tx-count').textContent = `${monthTxs.length} dòng`;
+      document.getElementById('tx-table-body').innerHTML = monthTxs.map(t => {
+        const badges = {
+          income: '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Thu nhập</span>',
+          fixed: '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Bắt buộc</span>',
+          free: '<span class="px-2 py-0.5 rounded-full bg-coastal-sky text-coastal-navy">Tự do</span>',
+          saving: '<span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">Tiết kiệm</span>'
+        };
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 text-coastal-muted">${t.date}</td>
+            <td class="px-4 py-2.5">${badges[t.type] || ''}</td>
+            <td class="px-4 py-2.5 font-medium">${esc(t.category)}</td>
+            <td class="px-4 py-2.5 text-coastal-muted">${esc(t.subcat || '—')}</td>
+            <td class="px-4 py-2.5 text-coastal-muted">${esc(t.note || '')}</td>
+            <td class="px-4 py-2.5 text-right font-semibold ${t.type === 'income' ? 'text-emerald-600' : (t.type === 'saving' ? 'text-teal-700' : 'text-coastal-text')}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</td>
+            <td class="px-4 py-2.5 text-right"><button onclick="deleteTx(${t.id})" class="text-slate-400 hover:text-coastal-coral">✕</button></td>
+          </tr>`;
+      }).join('') || `<tr><td colspan="7" class="px-4 py-6 text-center text-coastal-muted">Chưa có giao dịch trong tháng ${viewMonth}/${viewYear}</td></tr>`;
+
+      const sumInc = monthTxs.filter(t => t.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const sumFix = monthTxs.filter(t => t.type === 'fixed').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const sumFree = monthTxs.filter(t => t.type === 'free').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const sumSav = monthTxs.filter(t => t.type === 'saving').reduce((a, b) => a + Number(b.amount || 0), 0);
+      document.getElementById('report-kpi-cards').innerHTML = `
+        <div class="bento-card p-4"><p class="text-xs text-coastal-muted">Thu nhập</p><p class="font-serif text-xl font-semibold text-emerald-600 mt-1">${fmt(sumInc)}</p></div>
+        <div class="bento-card p-4"><p class="text-xs text-coastal-muted">Chi phí bắt buộc</p><p class="font-serif text-xl font-semibold text-amber-600 mt-1">${fmt(sumFix)}</p></div>
+        <div class="bento-card p-4"><p class="text-xs text-coastal-muted">Chi phí tự do</p><p class="font-serif text-xl font-semibold text-coastal-coral mt-1">${fmt(sumFree)}</p></div>
+        <div class="bento-card p-4"><p class="text-xs text-coastal-muted">Đã tiết kiệm</p><p class="font-serif text-xl font-semibold text-teal-700 mt-1">${fmt(sumSav)}</p></div>`;
+
+      renderCharts(monthTxs);
+      renderCal(monthTxs);
+
+      document.getElementById('savings-goals-grid').innerHTML = state.savingsGoals.map((g, idx) => {
+        const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+        const left = Math.max(0, g.target - g.saved);
+        return `
+          <div class="bento-card p-5 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <input type="text" value="${esc(g.name)}" onchange="updateGoal(${idx}, 'name', this.value)" class="font-serif font-semibold text-base text-coastal-navy bg-transparent border-b border-transparent focus:border-coastal-navy outline-none w-full" />
+              <button onclick="deleteGoal(${idx})" class="text-slate-300 hover:text-coastal-coral text-xs">✕</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-coastal-ocean">${pct}%</span>
+                <span class="text-coastal-muted">Còn thiếu: ${fmt(left)}</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-coastal-navy to-coastal-ocean transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+              <label class="text-coastal-muted">Đã có (đ):
+                <input type="number" value="${g.saved}" onchange="updateGoal(${idx}, 'saved', Number(this.value))" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-coastal-border text-emerald-700 font-semibold" />
+              </label>
+              <label class="text-coastal-muted">Mục tiêu (đ):
+                <input type="number" value="${g.target}" onchange="updateGoal(${idx}, 'target', Number(this.value))" class="w-full mt-0.5 px-2 py-1 rounded-lg border border-coastal-border text-coastal-text font-semibold" />
+              </label>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('deposits-body').innerHTML = state.deposits.map((d, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 font-medium">${esc(d.name)}</td>
+          <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-coastal-sky text-coastal-navy font-medium">${esc(d.bank)}</span></td>
+          <td class="px-5 py-3 text-right font-semibold">${fmt(d.amount)}</td>
+          <td class="px-5 py-3 text-center text-coastal-muted">${d.term}</td>
+          <td class="px-5 py-3 text-center text-emerald-600 font-medium">${d.rate}%</td>
+          <td class="px-5 py-3 text-right text-emerald-600 font-medium">+${fmt(d.interest)}${d.early && d.start ? `<br><small>Rút hôm nay: +${fmt(Math.round(d.amount * d.early / 100 * Math.max(0, (new Date(today()) - new Date(d.start)) / 864e5) / 365))}</small>` : ''}</td>
+          <td class="px-5 py-3 text-center text-coastal-muted">${esc(d.end || '—')}</td>
+          <td class="px-5 py-3 text-right"><button onclick="deleteDeposit(${idx})" class="text-slate-400 hover:text-coastal-coral">✕</button></td>
+        </tr>`).join('') || `<tr><td colspan="8" class="px-5 py-6 text-center text-coastal-muted">Chưa có sổ tiết kiệm nào.</td></tr>`;
+
+      renderAssetTable('stocks', 'stocks-body', 'stocks-total-pnl');
+      renderAssetTable('funds', 'funds-body', 'funds-total-pnl');
+      calcFIRE();
+    }
+
+let calDay = today();
+    function renderCal(list) {
+      const ym = `${viewYear}-${String(viewMonth).padStart(2, '0')}`, len = new Date(viewYear, viewMonth, 0).getDate(), lead = (new Date(viewYear, viewMonth - 1, 1).getDay() + 6) % 7;
+      const sum = (a, inc) => a.filter(t => inc ? t.type === 'income' : t.type === 'fixed' || t.type === 'free').reduce((x, t) => x + Number(t.amount), 0);
+      const short = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + 'tr' : Math.round(n / 1000) + 'k';
+      const days = Array.from({ length: len }, (_, k) => `${ym}-${String(k + 1).padStart(2, '0')}`);
+      const max = Math.max(1, ...days.map(d => sum(list.filter(t => t.date === d))));
+      document.getElementById('tx-cal').innerHTML = `<b>Lịch chi tiêu tháng ${viewMonth}/${viewYear}</b>
+        <div class="grid grid-cols-7 gap-1 mt-2 text-center text-[10px]">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => `<b>${d}</b>`).join('')}${'<i></i>'.repeat(lead)}${days.map(d => {
+          const l = list.filter(t => t.date === d), out = sum(l), inc = sum(l, true);
+          return `<button onclick="pickDay('${d}')" class="min-h-[52px] rounded-xl border ${d === calDay ? 'border-blue-700 border-2' : 'border-coastal-border'}" style="background:rgba(14,165,233,${out / max * .35})">${+d.slice(8)}<br>${out ? `<span class="text-rose-700">-${short(out)}</span>` : ''}${inc ? `<br><span class="text-emerald-700">+${short(inc)}</span>` : ''}</button>`;
+        }).join('')}</div>
+        <div class="mt-3 text-xs"><b>Ngày ${calDay.split('-').reverse().join('/')}</b>${list.filter(t => t.date === calDay).map(t => `<p class="flex justify-between"><span>${esc(t.category)} ${esc(t.note || '')}</span><span>${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</span></p>`).join('') || '<p>Chưa có giao dịch.</p>'}</div>`;
+    }
+    function pickDay(d) { calDay = d; document.getElementById('tx-date').value = d; renderAll(); }
+
+function postSubs() {
+      state.subs ||= [];
+      const now = today();
+      let added = false;
+      state.subs.forEach(x => {
+        let [y, m] = x.next.split('-').map(Number);
+        for (;;) {
+          const ym = `${y}-${String(m).padStart(2, '0')}`, date = `${ym}-${String(Math.min(x.day, new Date(y, m, 0).getDate())).padStart(2, '0')}`;
+          if (date > now) { x.next = ym; break; }
+          state.transactions.push({ id: x.id + y * 100 + m, date, type: 'fixed', category: 'Gói cố định', subcat: '', note: x.name, amount: x.amount });
+          added = true; m++; if (m > 12) { m = 1; y++; }
+        }
+      });
+      if (added) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function addSub(e) {
+      e.preventDefault();
+      const v = k => document.getElementById('sub-' + k).value;
+      state.subs.push({ id: Date.now(), name: v('name'), amount: Number(v('amount')), day: Number(v('day')), next: today().slice(0, 7) });
+      e.target.reset();
+      saveState();
+    }
+    function stopSub(i) { if (!sure('sub' + i)) return; state.subs.splice(i, 1); saveState(); }
+    function addPot(e) {
+      e.preventDefault();
+      const v = k => document.getElementById('pot-' + k).value;
+      state.transactions.push({ id: Date.now(), date: v('date'), type: 'saving', category: v('kind'), subcat: '', note: '', amount: Number(v('amount')) });
+      e.target.reset();
+      saveState();
+    }
+    function renderExtras() {
+      document.getElementById('sub-list').innerHTML = state.subs.map((x, i) => `<p class="flex justify-between"><span>${esc(x.name)} • ngày ${x.day} • ${fmt(x.amount)}</span><button onclick="stopSub(${i})" class="text-rose-500">Huỷ gia hạn</button></p>`).join('');
+      document.getElementById('pot-date').value ||= today();
+      const rows = {};
+      state.transactions.filter(t => t.type === 'saving').forEach(t => { const r = rows[t.date.slice(0, 7)] ||= [0, 0]; r[t.category === 'Đầu tư' ? 1 : 0] += Number(t.amount); });
+      document.getElementById('pot-table').innerHTML = '<tr><th class="text-left">Tháng</th><th>Tiết kiệm</th><th>Đầu tư</th><th>Tổng</th></tr>' + Object.keys(rows).sort().reverse().map(k => `<tr><td class="text-left">${k.split('-').reverse().join('/')}</td><td>${fmt(rows[k][0])}</td><td>${fmt(rows[k][1])}</td><td><b>${fmt(rows[k][0] + rows[k][1])}</b></td></tr>`).join('');
+    }
+
+    function renderCharts(monthTxs) {
+      const sum = a => a.reduce((x, t) => x + Number(t.amount || 0), 0);
+      const spend = t => t.type === 'fixed' || t.type === 'free';
+      const byCat = {};
+      monthTxs.filter(spend).forEach(t => byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount || 0));
+      const total = sum(monthTxs.filter(spend)), colors = ['#0B5394', '#0EA5E9', '#22D3EE', '#6366F1', '#14B8A6', '#93C5FD', '#F59E0B'];
+      let at = 0;
+      const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      const stops = cats.map(([, v], i) => `${colors[i % 7]} ${at}% ${at += v / total * 100}%`).join(',');
+      const months = Array.from({ length: 12 }, (_, m) => {
+        const list = state.transactions.filter(t => t.date?.startsWith(`${viewYear}-${String(m + 1).padStart(2, '0')}`));
+        return [sum(list.filter(t => t.type === 'income')), sum(list.filter(spend))];
+      });
+      const max = Math.max(1, ...months.flat());
+      document.getElementById('report-charts').innerHTML = `
+        <div class="bento-card p-5"><b>Chi theo danh mục</b>
+          <div class="mx-auto my-3 rounded-full" style="width:160px;height:160px;background:${total ? `conic-gradient(${stops})` : '#E3F4FD'}"></div>
+          ${cats.map(([k, v], i) => `<p class="text-xs flex justify-between"><span><span style="color:${colors[i % 7]}">●</span> ${esc(k)}</span><span>${fmt(v)}</span></p>`).join('')}
+          <p class="text-xs font-semibold mt-2">Còn lại (thu − chi): ${fmt(sum(monthTxs.filter(t => t.type === 'income')) - total)}</p></div>
+        <div class="bento-card p-5"><b>Thu và chi năm ${viewYear}</b><p class="text-xs">Xanh nhạt: thu • Xanh đậm: chi</p>
+          <div class="flex items-end gap-1 mt-3" style="height:180px">${months.map(([a, b], m) => `<div class="flex-1 h-full flex flex-col justify-end text-center text-[10px]" title="T${m + 1}: thu ${fmt(a)}, chi ${fmt(b)}"><div class="flex items-end gap-px" style="height:160px"><i class="flex-1 bg-cyan-300 rounded-t" style="height:${a / max * 100}%"></i><i class="flex-1 bg-blue-700 rounded-t" style="height:${b / max * 100}%"></i></div>${m + 1}</div>`).join('')}</div></div>`;
+    }
+
+    function renderAssetTable(key, tbodyId, totalId) {
+      let totalPnl = 0;
+      document.getElementById(tbodyId).innerHTML = state[key].map((a, idx) => {
+        const cap = Number(a.qty || 0) * Number(a.buyPrice || 0);
+        const cur = Number(a.qty || 0) * Number(a.marketPrice || 0);
+        const pnl = a.marketPrice > 0 ? cur - cap : 0;
+        totalPnl += pnl;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-semibold text-coastal-navy">${esc(a.code)}</td>
+            <td class="px-4 py-2.5"><input type="date" value="${a.date || ''}" onchange="updateAsset('${key}', ${idx}, 'date', this.value)" class="px-1.5 py-1 rounded border border-coastal-border text-xs" /></td>
+            <td class="px-4 py-2.5 text-right"><input type="number" step="0.01" value="${a.qty}" onchange="updateAsset('${key}', ${idx}, 'qty', Number(this.value))" class="w-20 text-right px-2 py-1 rounded border border-coastal-border" /></td>
+            <td class="px-4 py-2.5 text-right"><input type="number" value="${a.buyPrice}" onchange="updateAsset('${key}', ${idx}, 'buyPrice', Number(this.value))" class="w-24 text-right px-2 py-1 rounded border border-coastal-border" /></td>
+            <td class="px-4 py-2.5 text-right"><input type="number" value="${a.marketPrice}" onchange="updateAsset('${key}', ${idx}, 'marketPrice', Number(this.value))" class="w-24 text-right px-2 py-1 rounded border border-coastal-border" /></td>
+            <td class="px-4 py-2.5 text-right font-medium text-coastal-muted">${fmt(cap)}</td>
+            <td class="px-4 py-2.5 text-right font-semibold ${pnl > 0 ? 'text-emerald-600' : (pnl < 0 ? 'text-coastal-coral' : 'text-coastal-muted')}">${pnl > 0 ? '+' : ''}${fmt(pnl)}</td>
+            <td class="px-4 py-2.5 text-right"><button onclick="deleteAsset('${key}', ${idx})" class="text-slate-400 hover:text-coastal-coral">✕</button></td>
+          </tr>`;
+      }).join('') || `<tr><td colspan="8" class="px-4 py-5 text-center text-coastal-muted">Trống.</td></tr>`;
+      document.getElementById(totalId).textContent = `Tổng Lãi/Lỗ: ${totalPnl > 0 ? '+' : ''}${fmt(totalPnl)}`;
+    }
+
+    function updateAsset(key, idx, field, val) { state[key][idx][field] = val; saveState(); }
+    function deleteAsset(key, idx) { if (!sure()) return; state[key].splice(idx, 1); saveState(); }
+    function updateGoal(idx, field, val) { state.savingsGoals[idx][field] = val; saveState(); }
+    function deleteGoal(idx) { if (!sure()) return; state.savingsGoals.splice(idx, 1); saveState(); }
+    function addSavingsGoal() {
+      state.savingsGoals.push({ id: Date.now(), name: 'Mục tiêu mới', target: 50000000, period: 12, start: `${String(viewMonth).padStart(2,'0')}/${String(viewYear).slice(2)}`, saved: 0 });
+      saveState();
+    }
+    function openDepositModal() {
+      document.getElementById('deposit-modal').classList.remove('hidden');
+      document.getElementById('deposit-modal').classList.add('flex');
+    }
+    function closeDepositModal() {
+      document.getElementById('deposit-modal').classList.add('hidden');
+      document.getElementById('deposit-modal').classList.remove('flex');
+    }
+    function saveDeposit(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('dep-amount').value);
+      const months = Number(document.getElementById('dep-months').value);
+      const rate = Number(document.getElementById('dep-rate').value);
+      const interest = Math.round(amount * (rate / 100) * (months / 12));
+      state.deposits.push({
+        id: Date.now(),
+        name: document.getElementById('dep-name').value,
+        bank: document.getElementById('dep-bank').value,
+        amount, term: `${months} tháng`, rate, interest,
+        end: document.getElementById('dep-end').value,
+        start: document.getElementById('dep-start').value,
+        early: Number(document.getElementById('dep-early').value)
+      });
+      e.target.reset();
+      closeDepositModal();
+      saveState();
+    }
+    function deleteDeposit(idx) { if (!sure()) return; state.deposits.splice(idx, 1); saveState(); }
+
+    function calcFIRE() {
+      const sal = Number(document.getElementById('fire-salary').value || 0);
+      const exp = Number(document.getElementById('fire-expense').value || 0);
+      document.getElementById('fire-target').textContent = fmt(sal * 300);
+      document.getElementById('fire-min-invest').textContent = fmt(sal * 0.2);
+      document.getElementById('fire-emergency').textContent = fmt(exp * 3);
+      document.getElementById('fire-essential').textContent = fmt(sal * 0.5);
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `life-ledger-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try { state = JSON.parse(ev.target.result); saveState(); } catch {}
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAll() {
+      postSubs();
+      renderExtras();
+      renderHome();
+      renderVisionBoard();
+      renderMoney();
+      renderBeenMap();
+      renderHabits();
+      renderMood();
+      lucide.createIcons();
+    }
+    document.getElementById('today-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+    document.getElementById('tx-date').value = today();
+    updateSubcatDropdown();
+    renderAll();
+    addStop();
+    loadFromSheet();
+    const gear = document.createElement('button');
+    gear.textContent = '☁️ Đồng bộ';
+    gear.style.cssText = 'position:fixed;top:8px;right:8px;z-index:70;background:#fff;border:1px solid #BAE1F5;border-radius:12px;padding:4px 10px;font-size:12px';
+    gear.onclick = () => {
+      const url = prompt('Dán link Web App (kết thúc bằng /exec)', SHEET_API_URL.split('?')[0]);
+      const key = url && prompt('Nhập mật khẩu đồng bộ');
+      if (key) { localStorage.setItem('life_sync', url.trim() + '?key=' + encodeURIComponent(key)); location.reload(); }
+    };
+    document.body.appendChild(gear);
+    ['🫧','🌸','🐚','🐠','🌼','⭐','🫧','🌸','🫧','🐳'].forEach((x, i) => {
+      const el = document.createElement('span');
+      el.className = 'float';
+      el.textContent = x;
+      el.style.cssText = `left:${i * 10 + 3}%;font-size:${16 + i % 4 * 6}px;animation-duration:${14 + i % 5 * 4}s;animation-delay:-${i * 3}s`;
+      document.body.appendChild(el);
+    });
+  </script>
+</body>
+</html>
