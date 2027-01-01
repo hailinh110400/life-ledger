@@ -170,6 +170,9 @@
         <button data-tab="travel" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
           <i data-lucide="globe-2" class="w-4 h-4"></i><span>Hành trình & Hộ chiếu</span>
         </button>
+        <button data-tab="bingo" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
+          <i data-lucide="grid-3x3" class="w-4 h-4"></i><span>Bingo 2027</span>
+        </button>
         <button data-tab="habit" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left font-medium text-coastal-muted hover:bg-slate-50">
           <i data-lucide="heart" class="w-4 h-4"></i><span>Habit tracker</span>
         </button>
@@ -336,6 +339,19 @@
       </div>
     </section>
 
+    <section id="tab-bingo" class="tab-panel max-w-4xl mx-auto space-y-4 hidden">
+      <header class="hero-banner rounded-3xl p-5 text-white text-center"><h2 class="font-serif text-3xl font-semibold">✦ Bingo Board 2027 ✦</h2><p class="text-xs">A year to remember</p></header>
+      <div class="bento-card p-4"><b id="bingo-progress"></b><div class="h-3 rounded-full bg-coastal-sky overflow-hidden mt-2"><div id="bingo-bar" class="h-full bg-gradient-to-r from-cyan-400 to-blue-600"></div></div></div>
+      <div id="bingo-grid" class="grid grid-cols-5 gap-1.5"></div>
+      <div class="bento-card p-4 space-y-2"><b id="bingo-title">Bấm một ô để xem và sửa</b>
+        <div id="bingo-edit" class="hidden flex-wrap gap-2">
+          <input id="bg-t" placeholder="Mục tiêu" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="bg-r" placeholder="Phần thưởng" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><select id="bg-k" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"><option value="d">Daily Quest</option><option value="p">Planned Quest</option></select><input id="bg-img" placeholder="Link ảnh" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/>
+          <button onclick="saveBingo()" class="px-3 rounded-lg bg-sky-100 text-xs font-semibold">Lưu sửa</button>
+          <button id="bg-done" onclick="toggleBingo(event)" class="px-3 py-2 rounded-lg bg-coastal-navy text-white text-xs font-semibold"></button>
+        </div></div>
+      <div id="bingo-badges" class="grid grid-cols-2 md:grid-cols-5 gap-2"></div>
+    </section>
+
     <section id="tab-habit" class="tab-panel max-w-6xl mx-auto space-y-4 hidden">
       <header class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="font-serif text-3xl font-semibold text-coastal-navy">Habit tracker 🌷</h2>
@@ -344,6 +360,12 @@
           <button class="px-4 rounded-xl bg-coastal-navy text-white text-xs font-medium">Thêm</button>
         </form>
       </header>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bento-card p-4"><b>📝 To-do list</b>
+          <form onsubmit="addTodo(event)" class="flex gap-2 my-2"><input id="todo-text" required placeholder="Việc cần làm" class="flex-1 min-w-0 border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="todo-date" type="date" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><button class="px-3 rounded-lg bg-coastal-navy text-white text-xs">Thêm</button></form>
+          <div id="todo-list" class="space-y-1 text-sm max-h-64 overflow-y-auto"></div></div>
+        <div class="bento-card p-4"><b>🎨 Tô màu nhận thưởng</b><p id="paint-info" class="text-xs my-2"></p><div id="paint-board"></div></div>
+      </div>
       <div class="bento-card p-4 flex flex-wrap items-center gap-4"><span id="garden-icon" class="text-5xl"></span><b id="habit-stats"></b>
         <input type="month" id="habit-month" onchange="renderHabits()" class="ml-auto border border-coastal-border rounded-xl px-3 py-2 text-sm" />
         <span class="w-full text-xs">🥀 chưa làm • bấm để đổi thành 🌸</span></div>
@@ -396,7 +418,7 @@
         <!-- Form Ghi nhanh -->
         <div class="bento-card p-5">
           <h3 class="font-semibold text-coastal-text mb-3 text-xs uppercase tracking-wider">Ghi nhanh giao dịch mới</h3>
-          <form onsubmit="addTransaction(event)" class="grid grid-cols-2 md:grid-cols-7 gap-2.5">
+          <form onsubmit="addTransaction(event)" class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
             <input type="date" id="tx-date" required class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy" />
             <select id="tx-type" onchange="updateSubcatDropdown()" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy">
               <option value="income">Thu nhập</option>
@@ -404,6 +426,7 @@
               <option value="free" selected>Chi tự do</option>
               <option value="saving">Tiết kiệm</option>
             </select>
+            <select id="tx-wallet" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs"><option value="bank">Tài khoản</option><option value="cash">Tiền mặt</option></select>
             <select id="tx-category" onchange="updateSubcatDropdown()" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy"></select>
             <select id="tx-subcat" class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy"></select>
             <input type="text" id="tx-note" placeholder="Ghi chú..." class="px-2.5 py-2 rounded-lg border border-coastal-border text-xs outline-none focus:border-coastal-navy" />
@@ -415,6 +438,7 @@
         <div class="bento-card p-4"><b>🔁 Gói cố định hàng tháng</b>
           <form onsubmit="addSub(event)" class="flex flex-wrap gap-2 my-2"><input id="sub-name" required placeholder="Tên gói" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="sub-amount" type="number" required placeholder="Số tiền" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><input id="sub-day" type="number" min="1" max="31" required placeholder="Ngày trừ" class="border border-coastal-border rounded-lg px-2 py-2 text-xs"/><button class="px-3 rounded-lg bg-coastal-navy text-white text-xs">Thêm</button></form>
           <div id="sub-list" class="text-xs space-y-1"></div></div>
+        <div id="wallet-box" class="bento-card p-4"></div>
         <div id="tx-cal" class="bento-card p-4"></div>
         <!-- List View -->
         <div id="eview-list" class="bento-card overflow-hidden">
@@ -756,6 +780,7 @@
       state.challenge365.forEach(c => Object.assign(c, { saved: 0, base: 0, ticks: [] }));
       state.habits = [];
       state.moods = {};
+      state.todos = []; state.paint = []; state.bingo = null; state.opening = {};
       saveState();
     }
 
@@ -1245,6 +1270,7 @@ const MOODS = { m: ['🥰 Rất vui', '😊 Vui', '😐 Bình thường', '😢 
         id: Date.now(),
         date: document.getElementById('tx-date').value,
         type,
+        wallet: document.getElementById('tx-wallet').value,
         category: document.getElementById('tx-category').value,
         subcat,
         note: document.getElementById('tx-note').value,
@@ -1412,6 +1438,99 @@ function postSubs() {
       document.getElementById('pot-table').innerHTML = '<tr><th class="text-left">Tháng</th><th>Tiết kiệm</th><th>Đầu tư</th><th>Tổng</th></tr>' + Object.keys(rows).sort().reverse().map(k => `<tr><td class="text-left">${k.split('-').reverse().join('/')}</td><td>${fmt(rows[k][0])}</td><td>${fmt(rows[k][1])}</td><td><b>${fmt(rows[k][0] + rows[k][1])}</b></td></tr>`).join('');
     }
 
+const WALLETS = { bank: '🏦 Tài khoản', cash: '💵 Tiền mặt' };
+    function renderWallet() {
+      state.opening ||= {};
+      const ym = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
+      const base = Object.keys(state.opening).filter(k => k <= ym).sort().pop();
+      document.getElementById('wallet-box').innerHTML = `<b>Tiền đầu tháng ${viewMonth}/${viewYear}</b><div class="grid grid-cols-2 gap-3 mt-2">` + Object.entries(WALLETS).map(([w, label]) => {
+        const net = (from, inMonth) => state.transactions.filter(t => (t.wallet || 'bank') === w && (inMonth ? t.date.startsWith(ym) : t.date >= from && t.date < ym)).reduce((a, t) => a + (t.type === 'income' ? 1 : -1) * Number(t.amount), 0);
+        const start = base ? Number(state.opening[base][w] || 0) + net(base, false) : 0;
+        return `<label class="text-xs">${label}<input type="number" value="${start}" onchange="setOpening('${w}',this.value)" class="block w-full border border-coastal-border rounded-lg px-2 py-1"/>Hiện còn: <b>${fmt(start + net(ym, true))}</b></label>`;
+      }).join('') + '</div>';
+    }
+    function setOpening(w, value) {
+      const ym = `${viewYear}-${String(viewMonth).padStart(2, '0')}`;
+      if (!state.opening[ym]) {
+        const now = [...document.querySelectorAll('#wallet-box input')].map(x => Number(x.value));
+        state.opening[ym] = { bank: now[0], cash: now[1] };
+      }
+      state.opening[ym][w] = Number(value);
+      saveState();
+    }
+
+    const PICS = [['Trái tim', ['.11..11.', '11111111', '11111111', '11111111', '.111111.', '..1111..', '...11...']],
+      ['Bông hoa', ['..11.11.', '..11111.', '.1122211', '..12221.', '.1111111', '...33...', '.33333..', '...33...']],
+      ['Cá voi', ['...4.4..', '....4...', '..5555..', '.555555.', '55055555', '55555555', '.666666.']]];
+    const INK = { 1: '#F472B6', 2: '#FBBF24', 3: '#34D399', 4: '#67E8F9', 5: '#2563EB', 6: '#BAE6FD', 0: '#0F172A' };
+    const drops = () => (state.habits || []).reduce((a, h) => a + Object.values(h.days).filter(v => v === 1).length, 0) + state.todos.filter(t => t.done).length - state.paint.length;
+    function renderTodos() {
+      state.todos ||= []; state.paint ||= [];
+      document.getElementById('todo-date').value ||= today();
+      document.getElementById('todo-list').innerHTML = [...state.todos].sort((a, b) => a.done - b.done || a.date.localeCompare(b.date)).map(t => `<div class="flex gap-2 items-center"><input type="checkbox" ${t.done ? 'checked' : ''} onclick="toggleTodo(${t.id},event)"/><span class="flex-1 ${t.done ? 'line-through text-slate-400' : ''}">${esc(t.text)}</span><small class="${!t.done && t.date < today() ? 'text-rose-600' : ''}">${t.date.slice(8)}/${t.date.slice(5, 7)}</small><button onclick="deleteTodo(${t.id})" class="text-rose-500">✕</button></div>`).join('') || '<p class="text-xs">Chưa có việc nào.</p>';
+      let n = PICS.findIndex(([, rows], i) => rows.join('').split('').some((ch, k) => ch !== '.' && !state.paint.includes(i + '-' + k)));
+      const done = n < 0;
+      if (done) n = PICS.length - 1;
+      const [name, rows] = PICS[n];
+      document.getElementById('paint-info').textContent = `${done ? 'Đã tô hết tranh 🎉' : 'Tranh: ' + name} • Còn ${Math.max(0, drops())} giọt màu (mỗi việc xong hoặc 🌸 = 1 giọt)`;
+      document.getElementById('paint-board').innerHTML = `<div class="grid gap-1 mx-auto" style="grid-template-columns:repeat(8,28px);width:max-content">${rows.join('').split('').map((ch, k) => ch === '.' ? '<i></i>' : `<button onclick="paintCell('${n}-${k}',event)" class="w-7 h-7 rounded-md border border-coastal-border text-[10px]" style="background:${state.paint.includes(n + '-' + k) ? INK[ch] : '#fff'}">${state.paint.includes(n + '-' + k) ? '' : '♡'}</button>`).join('')}</div>`;
+    }
+    function paintCell(key, e) {
+      if (state.paint.includes(key)) return;
+      if (drops() < 1) return alert('Hết giọt màu rồi. Làm xong một việc hoặc thói quen nhé!');
+      state.paint.push(key); party(e); saveState();
+    }
+    function addTodo(e) {
+      e.preventDefault();
+      state.todos.push({ id: Date.now(), text: document.getElementById('todo-text').value, date: document.getElementById('todo-date').value || today(), done: false });
+      e.target.reset(); saveState();
+    }
+    function toggleTodo(id, e) { const t = state.todos.find(x => x.id === id); t.done = !t.done; if (t.done) party(e); saveState(); }
+    function deleteTodo(id) { if (!sure('todo' + id)) return; state.todos = state.todos.filter(x => x.id !== id); saveState(); }
+
+    const BINGO_SEED = [["Ngủ sớm trước 11 giờ", "01 Gói nạp game", "d", "https://i.pinimg.com/736x/38/a6/3d/38a63dd02dc0256ce5cfe95c8c40b9b5.jpg"], ["Đạt 5.000 follow tiktok", "01 bộ blind box", "p", "https://i.pinimg.com/736x/29/76/02/29760284cdb14e9e40981c04d88a929f.jpg"], ["Học trang điểm", "01 bộ trang điểm", "p", "https://i.pinimg.com/1200x/dd/cd/ff/ddcdff2b1e54def4084a8c0679414542.jpg"], ["Có người yêu", "01 bộ trang điểm", "p", "https://i.pinimg.com/1200x/37/41/23/374123f3937ab24c6ea477ad4fe1d4cf.jpg"], ["Kiên trì học tiếng trung 1 tiếng/ngày", "01 bộ trang điểm", "d", "https://i.pinimg.com/736x/1e/cf/d1/1ecfd1448d3aac2c894955c4e025ff30.jpg"], ["Học một cái gì đó trước khi đi ngủ", "01 bộ trang điểm", "d", "https://i.pinimg.com/1200x/80/08/67/80086755def1e92db0d977e8dbde4d2b.jpg"], ["Đăng video tối thiếu 2 video/tuần", "01 bộ trang điểm", "d", "https://i.pinimg.com/1200x/a7/c8/ed/a7c8edf9524390578d5f20b2190fb17f.jpg"], ["Hoàn thành video full step", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/f1/3e/19/f13e19d9f03567b547fcee311e6826af.jpg"], ["Vận động nhiều hơn", "01 bộ trang điểm", "d", "https://i.pinimg.com/736x/ca/0f/7e/ca0f7e9c4c9977a8997c1fef4787dff9.jpg"], ["Đạt 3.000 follow tiktok", "01 minigame", "p", "https://i.pinimg.com/736x/02/55/f4/0255f4923fb4e60ceef9ce5aa0ca059d.jpg"], ["Học code", "01 Gói nạp game", "d", "https://i.pinimg.com/1200x/33/57/d2/3357d23a25c7c9ecedffe083c238351c.jpg"], ["Du lịch 1 lần", "01 bộ blind box", "p", "https://i.pinimg.com/736x/66/e5/99/66e599ac6b25d17dd37a19b6ef4392c2.jpg"], ["Học vẽ digi", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/a5/31/1f/a5311f3ebe86f8113efb0311afdb393a.jpg"], ["Concert 1 lần", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/05/4b/fb/054bfb94481bccdf94765736ebfa5436.jpg"], ["Học kinh dịch/tử vi", "01 bộ trang điểm", "d", "https://i.pinimg.com/1200x/e4/46/30/e44630305766711aaef042cb72a35389.jpg"], ["Uống đủ nước", "01 Gói nạp game", "d", "https://i.pinimg.com/736x/d6/30/2d/d6302d75117e72536d73baf83a57f5a9.jpg"], ["Duy trì thói quen đọc sách (1 cuốn/tháng)", "01 bộ blind box", "p", "https://i.pinimg.com/736x/bd/ea/c1/bdeac11aff7eb0dcac9be751ef7d7a0b.jpg"], ["Duy trì cảm hứng làm template mới", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/b5/68/a9/b568a9a15d30ff408d28f42c1faa05f4.jpg"], ["Mở được playlist trên tiktok", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/a1/f7/12/a1f712e10c2e66c461fd3689f319cdde.jpg"], ["Xây dựng thói quen ghi chép chi tiêu", "01 bộ trang điểm", "d", "https://i.pinimg.com/736x/68/92/1a/68921adcfed6e0feafd5fc57e5c8105f.jpg"], ["Skin care đầy đủ trước khi đi ngủ", "01 Gói nạp game", "d", "https://i.pinimg.com/1200x/0e/94/7d/0e947d1d14d49a8166cc097eec8b495d.jpg"], ["Writting again with lemon", "01 bộ blind box", "p", "https://i.pinimg.com/1200x/64/1b/8d/641b8d1591b22f8bbac14551753fb3f2.jpg"], ["New Sticker/des hàng tuần", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/9e/50/4c/9e504cc66efe33c13d80c4acc32c1ec6.jpg"], ["Bộ branding mới cho 2 con", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/77/24/f7/7724f708e3e41579e5cb8fc6ea333a50.jpg"], ["Làm 1 trang bio mới với số liệu rõ ràng", "01 bộ trang điểm", "p", "https://i.pinimg.com/736x/2f/76/e8/2f76e8fc09e671486c0e7adb4e3b2817.jpg"]];
+    let bingoSel = null;
+    const lines = () => {
+      const r = [0, 1, 2, 3, 4];
+      return { row: r.map(i => r.map(j => i * 5 + j)), col: r.map(i => r.map(j => j * 5 + i)), diag: [r.map(i => i * 6), r.map(i => i * 4 + 4)] };
+    };
+    const full = set => set.filter(l => l.every(k => state.bingo[k].done)).length;
+    function renderBingo() {
+      state.bingo ||= BINGO_SEED.map(([t, r, k, img]) => ({ t, r, k, img, done: false }));
+      const g = state.bingo, L = lines(), n = g.filter(x => x.done).length;
+      const win = new Set(Object.values(L).flat().filter(l => l.every(k => g[k].done)).flat());
+      document.getElementById('bingo-progress').textContent = `Đã hoàn thành ${n}/25 • ${Object.values(L).reduce((a, x) => a + full(x), 0)} đường BINGO`;
+      document.getElementById('bingo-bar').style.width = n * 4 + '%';
+      document.getElementById('bingo-grid').innerHTML = g.map((x, i) => `<button onclick="pickBingo(${i})" class="relative aspect-square rounded-xl overflow-hidden bg-sky-100 border-2 ${bingoSel === i ? 'border-blue-700' : win.has(i) ? 'border-amber-400' : 'border-white'}">
+        ${x.img ? `<img src="${esc(x.img)}" referrerpolicy="no-referrer" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+        <span class="absolute inset-x-0 bottom-0 bg-white/85 text-[9px] md:text-xs leading-tight p-0.5">${esc(x.t)}</span>
+        ${x.done ? '<span class="absolute inset-0 flex items-center justify-center bg-blue-600/45 text-3xl">🌟</span>' : ''}</button>`).join('');
+      const cnt = k => g.filter(x => x.done && x.k === k).length;
+      document.getElementById('bingo-badges').innerHTML = [['🌱', 'The Beginner', '1 mục tiêu', n >= 1], ['🐣', 'Little Achiever', '3 mục tiêu', n >= 3], ['🎯', 'Goal Hunter', '5 mục tiêu', n >= 5], ['🌠', 'Rising Star', '10 mục tiêu', n >= 10], ['➖', 'First Line', '1 hàng ngang', full(L.row)], ['🏛️', 'Column Master', '1 hàng dọc', full(L.col)], ['✨', 'Diagonal Star', '1 đường chéo', full(L.diag)], ['☀️', 'Daily Spark', '3 Daily Quest', cnt('d') >= 3], ['📝', 'Task Master', '3 Planned Quest', cnt('p') >= 3], ['👑', 'Bingo Legend', 'Đủ 25 mục tiêu', n === 25]]
+        .map(([icon, name, desc, on]) => `<div class="bento-card p-3 text-center ${on ? '' : 'opacity-50 grayscale'}"><div class="text-3xl">${on ? icon : '🔒'}</div><b class="text-xs">${name}</b><p class="text-[10px]">${desc}</p></div>`).join('');
+    }
+    function pickBingo(i) {
+      bingoSel = i;
+      const x = state.bingo[i];
+      ['t', 'r', 'k', 'img'].forEach(k => document.getElementById('bg-' + k).value = x[k]);
+      document.getElementById('bingo-title').textContent = `Ô ${i + 1}: ${x.t} • 🎁 ${x.r || 'chưa có thưởng'}`;
+      document.getElementById('bg-done').textContent = x.done ? 'Bỏ đánh dấu' : '🌟 Hoàn thành';
+      document.getElementById('bingo-edit').classList.replace('hidden', 'flex');
+      renderBingo();
+    }
+    function saveBingo() {
+      ['t', 'r', 'k', 'img'].forEach(k => state.bingo[bingoSel][k] = document.getElementById('bg-' + k).value.trim());
+      saveState(); pickBingo(bingoSel);
+    }
+    function toggleBingo(e) {
+      const count = () => Object.values(lines()).reduce((a, x) => a + full(x), 0), before = count();
+      state.bingo[bingoSel].done = !state.bingo[bingoSel].done;
+      if (state.bingo[bingoSel].done) party(e);
+      const won = count() > before;
+      saveState(); pickBingo(bingoSel);
+      if (won) { for (let k = 0; k < 6; k++) setTimeout(() => party({ clientX: Math.random() * innerWidth, clientY: Math.random() * innerHeight / 2 }), k * 200); document.getElementById('bingo-title').textContent = '🎉 BINGO! Nhận thưởng thôi!'; }
+    }
+
     function renderCharts(monthTxs) {
       const sum = a => a.reduce((x, t) => x + Number(t.amount || 0), 0);
       const spend = t => t.type === 'fixed' || t.type === 'free';
@@ -1522,6 +1641,9 @@ function postSubs() {
 
     function renderAll() {
       postSubs();
+      renderWallet();
+      renderTodos();
+      renderBingo();
       renderExtras();
       renderHome();
       renderVisionBoard();
